@@ -3,6 +3,7 @@ import { Box, Button, Paper, Stack, Typography } from '@mui/material';
 import { Link as RouterLink, useParams } from 'react-router-dom';
 import { EmptyState, PageContainer, StatCard, Toast, UserAvatar } from '../components/common';
 import { useApp } from '../context/AppContext';
+import { ProfileStats } from '../features/profile/ProfileStats';
 import { formatMonthYear, isUpcoming, participantIds } from '../utils/raclette';
 
 export default function ProfilePage() {
@@ -71,6 +72,7 @@ export default function ProfilePage() {
         <StatCard label="Raclettes auxquelles il/elle a participé" value={attended} />
         <StatCard label="Raclettes organisées" value={held} />
       </Box>
+      <ProfileStats userId={user.id} />
       <Toast message={toast} onClose={() => setToast(null)} />
     </PageContainer>
   );
