@@ -42,7 +42,7 @@ export const raclettesService = {
     Object.assign(raclette, patch);
     // Un invité retiré ne doit plus compter dans les totaux ni les remboursements.
     const ids = [raclette.organizerId, ...raclette.guestIds];
-    for (const record of [raclette.consumptions, raclette.provisions, raclette.ratings ?? {}]) {
+    for (const record of [raclette.consumptions, raclette.provisions, raclette.ratings ?? {}, raclette.appliances ?? {}]) {
       for (const id of Object.keys(record)) if (!ids.includes(id)) delete record[id];
     }
     return respond(raclette, 60);

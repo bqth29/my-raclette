@@ -4,6 +4,7 @@ import { Link as RouterLink, useParams } from 'react-router-dom';
 import { EmptyState, PageContainer, StatCard, Toast, UserAvatar } from '../components/common';
 import { useApp } from '../context/AppContext';
 import { ProfileStats } from '../features/profile/ProfileStats';
+import { ProfileDetails } from '../features/profile/ProfileDetails';
 import { formatMonthYear, isUpcoming, participantIds } from '../utils/raclette';
 
 export default function ProfilePage() {
@@ -31,6 +32,11 @@ export default function ProfilePage() {
   const attended = raclettes.filter((r) => participantIds(r).includes(user.id) && !isUpcoming(r.date)).length;
   const held = raclettes.filter((r) => r.organizerId === user.id).length;
   const status = getFriendshipStatus(user.id);
+
+  const isMe = status === 'self';
+  const together = raclettes.filter(
+    (r) => !isUpcoming(r.date) && [user.id, currentUser.id].every((u) => participantIds(r).includes(u)),
+  ).length;
 
   const handleFriendRequest = async () => {
     await sendFriendRequest(user.id);
@@ -71,8 +77,10 @@ export default function ProfilePage() {
       <Box sx={{ display: 'grid', gap: 3, gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' } }}>
         <StatCard label="Raclettes auxquelles il/elle a participé" value={attended} />
         <StatCard label="Raclettes organisées" value={held} />
+        {!isMe && <StatCard label="Raclettes passées ensemble" value={together} />}
       </Box>
-      <ProfileStats userId={user.id} />
+      {(isMe || status === 'friend') && <ProfileDetails key={user.id} user={user} editable={isMe} onSaved={() => setToast('Profil mis à jour.')} />}
+      {isMe && <ProfileStats userId={user.id} />}
       <Toast message={toast} onClose={() => setToast(null)} />
     </PageContainer>
   );
