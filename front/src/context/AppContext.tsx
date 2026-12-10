@@ -4,7 +4,7 @@ import { Box, CircularProgress } from '@mui/material';
 import { CURRENT_USER_ID } from '../data/mockData';
 import { raclettesService } from '../services/raclettesService';
 import { usersService } from '../services/usersService';
-import type { Consumption, FriendshipStatus, NewRacletteInput, Raclette, User } from '../types';
+import type { Consumption, FriendshipStatus, NewRacletteInput, Provisions, Raclette, User } from '../types';
 
 interface AppContextValue {
   currentUser: User;
@@ -17,6 +17,7 @@ interface AppContextValue {
   setConsumption: (racletteId: string, consumption: Consumption) => Promise<void>;
   addCheese: (racletteId: string, label: string) => Promise<void>;
   setCheesemonger: (racletteId: string, name: string) => Promise<void>;
+  setProvisions: (racletteId: string, provisions: Provisions) => Promise<void>;
   sendFriendRequest: (userId: string) => Promise<void>;
 }
 
@@ -69,6 +70,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setRaclettes((prev) => prev.map((r) => (r.id === racletteId ? { ...r, cheesemonger } : r)));
   }, []);
 
+  const setProvisions = useCallback(async (racletteId: string, provisions: Provisions) => {
+    const all = await raclettesService.setProvisions(racletteId, CURRENT_USER_ID, provisions);
+    setRaclettes((prev) => prev.map((r) => (r.id === racletteId ? { ...r, provisions: all } : r)));
+  }, []);
+
   const sendFriendRequest = useCallback(async (userId: string) => {
     setSentRequestIds(await usersService.sendFriendRequest(userId));
   }, []);
@@ -93,9 +99,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setConsumption,
       addCheese,
       setCheesemonger,
+      setProvisions,
       sendFriendRequest,
     };
-  }, [currentUser, users, raclettes, friendIds, sentRequestIds, addRaclette, setConsumption, addCheese, setCheesemonger, sendFriendRequest]);
+  }, [currentUser, users, raclettes, friendIds, sentRequestIds, addRaclette, setConsumption, addCheese, setCheesemonger, setProvisions, sendFriendRequest]);
 
   if (!ready || !value) {
     return (

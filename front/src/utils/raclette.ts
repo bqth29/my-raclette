@@ -1,6 +1,6 @@
 import { DEFAULT_CHEESES } from '../constants/cheeses';
 import type { CheeseType } from '../constants/cheeses';
-import type { Consumption, Raclette } from '../types';
+import type { Consumption, Provisions, Raclette } from '../types';
 
 const dateFormatter = new Intl.DateTimeFormat('fr-FR', {
   weekday: 'long',
@@ -13,6 +13,11 @@ export const formatDate = (iso: string) => dateFormatter.format(new Date(`${iso}
 
 export const formatMonthYear = (iso: string) =>
   new Intl.DateTimeFormat('fr-FR', { month: 'long', year: 'numeric' }).format(new Date(iso));
+
+const euroFormat = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' });
+
+/** Formate un montant en centimes : 4250 -> « 42,50 € ». */
+export const formatEuros = (cents: number) => euroFormat.format(cents / 100);
 
 export const isUpcoming = (iso: string) => {
   const today = new Date();
@@ -28,8 +33,44 @@ export const emptyConsumption = (): Consumption => ({ potatoes: 0, cheeses: {} }
 export const totalSlices = (c?: Consumption) =>
   c ? Object.values(c.cheeses).reduce<number>((sum, n) => sum + n, 0) : 0;
 
-/** Liste complète des fromages d'une raclette : variétés par défaut puis variétés ajoutées. */
-export const racletteCheeses = (r: Raclette): CheeseType[] => [...DEFAULT_CHEESES, ...r.customCheeses];
+/** Liste complète des fromages d'une raclette : ceux qui sont prévus d'abord, puis les autres. */
+export const racletteCheeses = (r: Raclette): CheeseType[] => {
+  const all = [...DEFAULT_CHEESES, ...r.customCheeses];
+  return [...all.filter((c) => r.plannedCheeseIds.includes(c.id)), ...all.filter((c) => !r.plannedCheeseIds.includes(c.id))];
+};
+
+export const emptyProvisions = (): Provisions => ({
+  cheeses: {},
+  potatoesGrams: 0,
+  charcuterieGrams: 0,
+  vegetablesGrams: 0,
+  wineBottles: 0,
+  costCents: 0,
+});
+
+export const hasProvisions = (p?: Provisions) =>
+  !!p &&
+  (Object.keys(p.cheeses).length > 0 ||
+    p.potatoesGrams > 0 ||
+    p.charcuterieGrams > 0 ||
+    p.vegetablesGrams > 0 ||
+    p.wineBottles > 0 ||
+    p.costCents > 0);
+
+/** Additionne les provisions de plusieurs participants. */
+export const sumProvisions = (list: Provisions[]): Provisions =>
+  list.reduce((total, p) => {
+    const cheeses = { ...total.cheeses };
+    for (const [id, grams] of Object.entries(p.cheeses)) cheeses[id] = (cheeses[id] ?? 0) + grams;
+    return {
+      cheeses,
+      potatoesGrams: total.potatoesGrams + p.potatoesGrams,
+      charcuterieGrams: total.charcuterieGrams + p.charcuterieGrams,
+      vegetablesGrams: total.vegetablesGrams + p.vegetablesGrams,
+      wineBottles: total.wineBottles + p.wineBottles,
+      costCents: total.costCents + p.costCents,
+    };
+  }, emptyProvisions());
 
 /** Supprime les espaces en début/fin et réduit les espaces multiples. */
 export const cleanText = (text: string) => text.trim().replace(/\s+/g, ' ');

@@ -17,8 +17,12 @@ export interface Raclette {
   consumptions: Record<string, Consumption>;
   /** Variétés ajoutées par les participants, visibles par tous pour cette raclette */
   customCheeses: CheeseType[];
+  /** Ids des fromages prévus pour la soirée (variétés par défaut ou ajoutées) */
+  plannedCheeseIds: string[];
   /** Fromager où le fromage a été acheté (facultatif) */
   cheesemonger?: string;
+  /** Ce que chaque participant apporte, par id d'utilisateur */
+  provisions: Record<string, Provisions>;
 }
 
 export interface Consumption {
@@ -31,6 +35,22 @@ export interface NewRacletteInput {
   date: string;
   place: string;
   guestIds: string[];
+  /** Ids des variétés par défaut prévues */
+  plannedCheeseIds: string[];
+  /** Noms de nouvelles variétés, absentes de la liste par défaut (ajoutées à la raclette) */
+  newCheeseLabels: string[];
+}
+
+/** Ce qu'un participant apporte pour la soirée (quantités à 0 = rien) */
+export interface Provisions {
+  /** Grammes par variété de fromage (clé : id de la variété) */
+  cheeses: Record<string, number>;
+  potatoesGrams: number;
+  charcuterieGrams: number;
+  vegetablesGrams: number;
+  wineBottles: number;
+  /** Coût total payé par le participant, en centimes d'euro */
+  costCents: number;
 }
 
 export type FriendshipStatus = 'self' | 'friend' | 'pending' | 'none';
