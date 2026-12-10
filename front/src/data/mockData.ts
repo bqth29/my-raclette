@@ -1,4 +1,6 @@
-import type { Raclette, User } from '../types';
+import type { Consumption, Raclette, User } from '../types';
+
+const eat = (potatoes: number, cheeses: Consumption['cheeses']): Consumption => ({ potatoes, cheeses });
 
 export const CURRENT_USER_ID = 'u1';
 
@@ -16,17 +18,30 @@ export const raclettes: Raclette[] = [
     id: 'r1',
     date: '2026-09-12',
     place: 'Chez Camille, Lyon',
+    cheesemonger: 'La Fromagerie des Brotteaux, Lyon',
     organizerId: 'u1',
     guestIds: ['u2', 'u3'],
-    slices: { u1: 6, u2: 9, u3: 5 },
+    customCheeses: [],
+    consumptions: {
+      u1: eat(5, { nature: 3, fumee: 2, poivre: 1 }),
+      u2: eat(7, { nature: 4, fumee: 3, 'piment-espelette': 2 }),
+      u3: eat(4, { nature: 2, 'ail-des-ours': 3 }),
+    },
   },
   {
     id: 'r2',
     date: '2026-11-14',
     place: 'Chalet des Aravis',
+    cheesemonger: 'Fromagerie Les Aravis, La Clusaz',
     organizerId: 'u3',
     guestIds: ['u1', 'u4', 'u5'],
-    slices: { u1: 8, u3: 7, u4: 10, u5: 4 },
+    customCheeses: [{ id: 'morbier', label: 'Morbier' }],
+    consumptions: {
+      u1: eat(6, { nature: 3, poivre: 2, 'ail-des-ours': 3 }),
+      u3: eat(5, { nature: 3, fumee: 4 }),
+      u4: eat(9, { nature: 4, fumee: 3, 'piment-espelette': 3, morbier: 2 }),
+      u5: eat(3, { nature: 2, poivre: 2 }),
+    },
   },
   {
     id: 'r3',
@@ -34,7 +49,8 @@ export const raclettes: Raclette[] = [
     place: 'Bureau – open space (raclette de Noël)',
     organizerId: 'u1',
     guestIds: ['u2', 'u4', 'u6'],
-    slices: {},
+    customCheeses: [],
+    consumptions: {},
   },
   {
     id: 'r4',
@@ -42,7 +58,8 @@ export const raclettes: Raclette[] = [
     place: 'Chez Julien, Grenoble',
     organizerId: 'u2',
     guestIds: ['u1', 'u5'],
-    slices: {},
+    customCheeses: [],
+    consumptions: {},
   },
   {
     id: 'r5',
@@ -50,7 +67,12 @@ export const raclettes: Raclette[] = [
     place: 'Chez Léa, Chambéry',
     organizerId: 'u5',
     guestIds: ['u3', 'u6'],
-    slices: { u3: 6, u5: 7, u6: 8 },
+    customCheeses: [],
+    consumptions: {
+      u3: eat(5, { nature: 3, fumee: 3 }),
+      u5: eat(6, { nature: 4, 'piment-espelette': 3 }),
+      u6: eat(7, { nature: 3, poivre: 2, 'ail-des-ours': 3 }),
+    },
   },
 ];
 

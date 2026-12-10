@@ -1,13 +1,25 @@
+import { useState } from 'react';
 import { Box, Button, Chip, List, ListItem, ListItemAvatar, ListItemButton, ListItemText, Paper, Stack, Typography } from '@mui/material';
 import { Link as RouterLink, useParams } from 'react-router-dom';
-import { EmptyState, PageContainer, PageHeader, StatusChip, UserAvatar } from '../components/common';
+import { EmptyState, PageContainer, PageHeader, StatusChip, Toast, UserAvatar } from '../components/common';
 import { useApp } from '../context/AppContext';
-import { CheeseCounter } from '../features/raclettes/CheeseCounter';
-import { formatDate, isUpcoming, participantIds, totalSlices } from '../utils/raclette';
+import { CheesemongerCard } from '../features/raclettes/CheesemongerCard';
+import { ConsumptionTracker } from '../features/raclettes/ConsumptionTracker';
+import {
+  emptyConsumption,
+  formatDate,
+  isUpcoming,
+  participantIds,
+  pluralize,
+  racletteCheeses,
+  racletteTotalSlices,
+  totalSlices,
+} from '../utils/raclette';
 
 export default function RaclettePage() {
   const { id = '' } = useParams();
-  const { currentUser, getRaclette, getUser, setSlices } = useApp();
+  const { currentUser, getRaclette, getUser, setConsumption, addCheese, setCheesemonger } = useApp();
+  const [toast, setToast] = useState<string | null>(null);
   const raclette = getRaclette(id);
 
   if (!raclette) {
@@ -30,6 +42,16 @@ export default function RaclettePage() {
   const isParticipant = ids.includes(currentUser.id);
   const upcoming = isUpcoming(raclette.date);
 
+  const handleAddCheese = async (label: string) => {
+    await addCheese(raclette.id, label);
+    setToast(`« ${label} » ajouté à la liste de tous les participants.`);
+  };
+
+  const handleSaveCheesemonger = async (name: string) => {
+    await setCheesemonger(raclette.id, name);
+    setToast(name ? 'Fromager enregistré.' : 'Fromager supprimé.');
+  };
+
   return (
     <PageContainer>
       <Button component={RouterLink} to="/" color="inherit" sx={{ mb: 2 }}>
@@ -37,31 +59,40 @@ export default function RaclettePage() {
       </Button>
       <PageHeader title={raclette.place} subtitle={formatDate(raclette.date)} action={<StatusChip upcoming={upcoming} />} />
 
+      <Box sx={{ mb: 3 }}>
+        <CheesemongerCard
+          key={raclette.id}
+          value={raclette.cheesemonger}
+          editable={isParticipant}
+          onSave={handleSaveCheesemonger}
+        />
+      </Box>
+
       <Box sx={{ display: 'grid', gap: 3, gridTemplateColumns: { xs: '1fr', md: '1.2fr 1fr' }, alignItems: 'start' }}>
         <Paper sx={{ p: 3 }}>
           <Stack direction="row" justifyContent="space-between" alignItems="center">
             <Typography variant="h2" component="h2">
               Participants ({ids.length})
             </Typography>
-            <Chip label={`${totalSlices(raclette)} tranches au total`} variant="outlined" size="small" />
+            <Chip label={`${pluralize(racletteTotalSlices(raclette), 'tranche')} au total`} variant="outlined" size="small" />
           </Stack>
           <List>
             {ids.map((uid) => {
               const user = getUser(uid);
               if (!user) return null;
+              const consumption = raclette.consumptions[uid];
+              const eaten =
+                !upcoming && consumption
+                  ? `${pluralize(totalSlices(consumption), 'tranche')} de fromage, ${pluralize(consumption.potatoes, 'pomme de terre', 'pommes de terre')}`
+                  : null;
+              const secondary = [uid === raclette.organizerId ? 'Organisateur' : null, eaten].filter(Boolean).join(' – ');
               return (
                 <ListItem key={uid} disablePadding>
                   <ListItemButton component={RouterLink} to={`/profil/${uid}`}>
                     <ListItemAvatar>
                       <UserAvatar name={user.name} />
                     </ListItemAvatar>
-                    <ListItemText
-                      primary={user.name}
-                      secondary={uid === raclette.organizerId ? 'Organisateur' : undefined}
-                    />
-                    {!upcoming && (
-                      <Typography color="text.secondary">{raclette.slices[uid] ?? 0} tranches</Typography>
-                    )}
+                    <ListItemText primary={user.name} secondary={secondary || undefined} />
                   </ListItemButton>
                 </ListItem>
               );
@@ -70,18 +101,21 @@ export default function RaclettePage() {
         </Paper>
 
         {isParticipant && (
-          <CheeseCounter
-            count={raclette.slices[currentUser.id] ?? 0}
+          <ConsumptionTracker
+            consumption={raclette.consumptions[currentUser.id] ?? emptyConsumption()}
+            cheeses={racletteCheeses(raclette)}
             disabled={upcoming}
-            onChange={(n) => setSlices(raclette.id, n)}
+            onChange={(next) => setConsumption(raclette.id, next)}
+            onAddCheese={handleAddCheese}
           />
         )}
       </Box>
       {isParticipant && upcoming && (
         <Typography color="text.secondary" sx={{ mt: 2 }}>
-          Le compteur de tranches sera disponible à partir du jour de la raclette.
+          Le suivi de ce que vous mangez sera disponible à partir du jour de la raclette.
         </Typography>
       )}
+      <Toast message={toast} onClose={() => setToast(null)} />
     </PageContainer>
   );
 }

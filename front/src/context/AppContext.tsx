@@ -4,7 +4,7 @@ import { Box, CircularProgress } from '@mui/material';
 import { CURRENT_USER_ID } from '../data/mockData';
 import { raclettesService } from '../services/raclettesService';
 import { usersService } from '../services/usersService';
-import type { FriendshipStatus, NewRacletteInput, Raclette, User } from '../types';
+import type { Consumption, FriendshipStatus, NewRacletteInput, Raclette, User } from '../types';
 
 interface AppContextValue {
   currentUser: User;
@@ -14,7 +14,9 @@ interface AppContextValue {
   getRaclette: (id: string) => Raclette | undefined;
   getFriendshipStatus: (userId: string) => FriendshipStatus;
   addRaclette: (input: NewRacletteInput) => Promise<Raclette>;
-  setSlices: (racletteId: string, count: number) => Promise<void>;
+  setConsumption: (racletteId: string, consumption: Consumption) => Promise<void>;
+  addCheese: (racletteId: string, label: string) => Promise<void>;
+  setCheesemonger: (racletteId: string, name: string) => Promise<void>;
   sendFriendRequest: (userId: string) => Promise<void>;
 }
 
@@ -47,9 +49,24 @@ export function AppProvider({ children }: { children: ReactNode }) {
     return created;
   }, []);
 
-  const setSlices = useCallback(async (racletteId: string, count: number) => {
-    const updated = await raclettesService.setSlices(racletteId, CURRENT_USER_ID, count);
-    setRaclettes((prev) => prev.map((r) => (r.id === updated.id ? updated : r)));
+  const setConsumption = useCallback(async (racletteId: string, consumption: Consumption) => {
+    // Mise à jour optimiste : l'interface réagit tout de suite, même en cas de clics rapides.
+    setRaclettes((prev) =>
+      prev.map((r) =>
+        r.id === racletteId ? { ...r, consumptions: { ...r.consumptions, [CURRENT_USER_ID]: consumption } } : r,
+      ),
+    );
+    await raclettesService.setConsumption(racletteId, CURRENT_USER_ID, consumption);
+  }, []);
+
+  const addCheese = useCallback(async (racletteId: string, label: string) => {
+    const customCheeses = await raclettesService.addCheese(racletteId, label);
+    setRaclettes((prev) => prev.map((r) => (r.id === racletteId ? { ...r, customCheeses } : r)));
+  }, []);
+
+  const setCheesemonger = useCallback(async (racletteId: string, name: string) => {
+    const cheesemonger = await raclettesService.setCheesemonger(racletteId, name);
+    setRaclettes((prev) => prev.map((r) => (r.id === racletteId ? { ...r, cheesemonger } : r)));
   }, []);
 
   const sendFriendRequest = useCallback(async (userId: string) => {
@@ -73,10 +90,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
               ? 'pending'
               : 'none',
       addRaclette,
-      setSlices,
+      setConsumption,
+      addCheese,
+      setCheesemonger,
       sendFriendRequest,
     };
-  }, [currentUser, users, raclettes, friendIds, sentRequestIds, addRaclette, setSlices, sendFriendRequest]);
+  }, [currentUser, users, raclettes, friendIds, sentRequestIds, addRaclette, setConsumption, addCheese, setCheesemonger, sendFriendRequest]);
 
   if (!ready || !value) {
     return (

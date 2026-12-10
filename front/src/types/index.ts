@@ -1,3 +1,5 @@
+import type { CheeseType } from '../constants/cheeses';
+
 export interface User {
   id: string;
   name: string;
@@ -11,8 +13,18 @@ export interface Raclette {
   place: string;
   organizerId: string;
   guestIds: string[];
-  /** Nombre de tranches mangées, par id d'utilisateur */
-  slices: Record<string, number>;
+  /** Ce que chaque participant a mangé, par id d'utilisateur */
+  consumptions: Record<string, Consumption>;
+  /** Variétés ajoutées par les participants, visibles par tous pour cette raclette */
+  customCheeses: CheeseType[];
+  /** Fromager où le fromage a été acheté (facultatif) */
+  cheesemonger?: string;
+}
+
+export interface Consumption {
+  potatoes: number;
+  /** Nombre de tranches par variété (clé : id d'une variété par défaut ou ajoutée) */
+  cheeses: Record<string, number>;
 }
 
 export interface NewRacletteInput {
