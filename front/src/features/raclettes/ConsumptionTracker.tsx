@@ -1,9 +1,9 @@
 import { Box, Divider, Paper, Stack, Typography } from '@mui/material';
 import { CounterField } from '../../components/common';
-import { CHEESE_TYPES } from '../../constants/cheeses';
-import type { CheeseTypeId } from '../../constants/cheeses';
+import type { CheeseType } from '../../constants/cheeses';
 import type { Consumption } from '../../types';
 import { pluralize, totalSlices } from '../../utils/raclette';
+import { AddCheeseForm } from './AddCheeseForm';
 
 const MAX_SHOWN = 14;
 
@@ -21,15 +21,18 @@ function Slice() {
 
 interface Props {
   consumption: Consumption;
+  /** Liste complète : variétés par défaut + variétés ajoutées pour cette raclette */
+  cheeses: CheeseType[];
   disabled?: boolean;
   onChange: (next: Consumption) => void;
+  onAddCheese: (label: string) => Promise<void>;
 }
 
-export function ConsumptionTracker({ consumption, disabled, onChange }: Props) {
+export function ConsumptionTracker({ consumption, cheeses, disabled, onChange, onAddCheese }: Props) {
   const slices = totalSlices(consumption);
 
   const setPotatoes = (potatoes: number) => onChange({ ...consumption, potatoes });
-  const setCheese = (id: CheeseTypeId, count: number) =>
+  const setCheese = (id: string, count: number) =>
     onChange({ ...consumption, cheeses: { ...consumption.cheeses, [id]: count } });
 
   return (
@@ -46,7 +49,7 @@ export function ConsumptionTracker({ consumption, disabled, onChange }: Props) {
         <Typography variant="h3" component="h3">
           Fromage : {pluralize(slices, 'tranche')}
         </Typography>
-        {CHEESE_TYPES.map(({ id, label }) => (
+        {cheeses.map(({ id, label }) => (
           <CounterField
             key={id}
             label={label}
@@ -55,6 +58,8 @@ export function ConsumptionTracker({ consumption, disabled, onChange }: Props) {
             onChange={(n) => setCheese(id, n)}
           />
         ))}
+
+        <AddCheeseForm existingLabels={cheeses.map((c) => c.label)} disabled={disabled} onAdd={onAddCheese} />
       </Stack>
 
       <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5, mt: 3, minHeight: 32 }} aria-hidden="true">

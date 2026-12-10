@@ -15,6 +15,8 @@ interface AppContextValue {
   getFriendshipStatus: (userId: string) => FriendshipStatus;
   addRaclette: (input: NewRacletteInput) => Promise<Raclette>;
   setConsumption: (racletteId: string, consumption: Consumption) => Promise<void>;
+  addCheese: (racletteId: string, label: string) => Promise<void>;
+  setCheesemonger: (racletteId: string, name: string) => Promise<void>;
   sendFriendRequest: (userId: string) => Promise<void>;
 }
 
@@ -57,6 +59,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
     await raclettesService.setConsumption(racletteId, CURRENT_USER_ID, consumption);
   }, []);
 
+  const addCheese = useCallback(async (racletteId: string, label: string) => {
+    const customCheeses = await raclettesService.addCheese(racletteId, label);
+    setRaclettes((prev) => prev.map((r) => (r.id === racletteId ? { ...r, customCheeses } : r)));
+  }, []);
+
+  const setCheesemonger = useCallback(async (racletteId: string, name: string) => {
+    const cheesemonger = await raclettesService.setCheesemonger(racletteId, name);
+    setRaclettes((prev) => prev.map((r) => (r.id === racletteId ? { ...r, cheesemonger } : r)));
+  }, []);
+
   const sendFriendRequest = useCallback(async (userId: string) => {
     setSentRequestIds(await usersService.sendFriendRequest(userId));
   }, []);
@@ -79,9 +91,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
               : 'none',
       addRaclette,
       setConsumption,
+      addCheese,
+      setCheesemonger,
       sendFriendRequest,
     };
-  }, [currentUser, users, raclettes, friendIds, sentRequestIds, addRaclette, setConsumption, sendFriendRequest]);
+  }, [currentUser, users, raclettes, friendIds, sentRequestIds, addRaclette, setConsumption, addCheese, setCheesemonger, sendFriendRequest]);
 
   if (!ready || !value) {
     return (

@@ -1,7 +1,9 @@
+import { useState } from 'react';
 import { Box, Button, Chip, List, ListItem, ListItemAvatar, ListItemButton, ListItemText, Paper, Stack, Typography } from '@mui/material';
 import { Link as RouterLink, useParams } from 'react-router-dom';
-import { EmptyState, PageContainer, PageHeader, StatusChip, UserAvatar } from '../components/common';
+import { EmptyState, PageContainer, PageHeader, StatusChip, Toast, UserAvatar } from '../components/common';
 import { useApp } from '../context/AppContext';
+import { CheesemongerCard } from '../features/raclettes/CheesemongerCard';
 import { ConsumptionTracker } from '../features/raclettes/ConsumptionTracker';
 import {
   emptyConsumption,
@@ -9,13 +11,15 @@ import {
   isUpcoming,
   participantIds,
   pluralize,
+  racletteCheeses,
   racletteTotalSlices,
   totalSlices,
 } from '../utils/raclette';
 
 export default function RaclettePage() {
   const { id = '' } = useParams();
-  const { currentUser, getRaclette, getUser, setConsumption } = useApp();
+  const { currentUser, getRaclette, getUser, setConsumption, addCheese, setCheesemonger } = useApp();
+  const [toast, setToast] = useState<string | null>(null);
   const raclette = getRaclette(id);
 
   if (!raclette) {
@@ -38,12 +42,31 @@ export default function RaclettePage() {
   const isParticipant = ids.includes(currentUser.id);
   const upcoming = isUpcoming(raclette.date);
 
+  const handleAddCheese = async (label: string) => {
+    await addCheese(raclette.id, label);
+    setToast(`« ${label} » ajouté à la liste de tous les participants.`);
+  };
+
+  const handleSaveCheesemonger = async (name: string) => {
+    await setCheesemonger(raclette.id, name);
+    setToast(name ? 'Fromager enregistré.' : 'Fromager supprimé.');
+  };
+
   return (
     <PageContainer>
       <Button component={RouterLink} to="/" color="inherit" sx={{ mb: 2 }}>
         ← Mes raclettes
       </Button>
       <PageHeader title={raclette.place} subtitle={formatDate(raclette.date)} action={<StatusChip upcoming={upcoming} />} />
+
+      <Box sx={{ mb: 3 }}>
+        <CheesemongerCard
+          key={raclette.id}
+          value={raclette.cheesemonger}
+          editable={isParticipant}
+          onSave={handleSaveCheesemonger}
+        />
+      </Box>
 
       <Box sx={{ display: 'grid', gap: 3, gridTemplateColumns: { xs: '1fr', md: '1.2fr 1fr' }, alignItems: 'start' }}>
         <Paper sx={{ p: 3 }}>
@@ -80,8 +103,10 @@ export default function RaclettePage() {
         {isParticipant && (
           <ConsumptionTracker
             consumption={raclette.consumptions[currentUser.id] ?? emptyConsumption()}
+            cheeses={racletteCheeses(raclette)}
             disabled={upcoming}
             onChange={(next) => setConsumption(raclette.id, next)}
+            onAddCheese={handleAddCheese}
           />
         )}
       </Box>
@@ -90,6 +115,7 @@ export default function RaclettePage() {
           Le suivi de ce que vous mangez sera disponible à partir du jour de la raclette.
         </Typography>
       )}
+      <Toast message={toast} onClose={() => setToast(null)} />
     </PageContainer>
   );
 }

@@ -1,3 +1,5 @@
+import { DEFAULT_CHEESES } from '../constants/cheeses';
+import type { CheeseType } from '../constants/cheeses';
 import type { Consumption, Raclette } from '../types';
 
 const dateFormatter = new Intl.DateTimeFormat('fr-FR', {
@@ -24,7 +26,17 @@ export const emptyConsumption = (): Consumption => ({ potatoes: 0, cheeses: {} }
 
 /** Nombre total de tranches de fromage, toutes variétés confondues. */
 export const totalSlices = (c?: Consumption) =>
-  c ? Object.values(c.cheeses).reduce<number>((sum, n) => sum + (n ?? 0), 0) : 0;
+  c ? Object.values(c.cheeses).reduce<number>((sum, n) => sum + n, 0) : 0;
+
+/** Liste complète des fromages d'une raclette : variétés par défaut puis variétés ajoutées. */
+export const racletteCheeses = (r: Raclette): CheeseType[] => [...DEFAULT_CHEESES, ...r.customCheeses];
+
+/** Supprime les espaces en début/fin et réduit les espaces multiples. */
+export const cleanText = (text: string) => text.trim().replace(/\s+/g, ' ');
+
+/** Compare des noms de fromage sans tenir compte de la casse, des accents ni des espaces superflus. */
+export const normalizeLabel = (label: string) =>
+  label.trim().replace(/\s+/g, ' ').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 
 export const racletteTotalSlices = (r: Raclette) =>
   Object.values(r.consumptions).reduce((sum, c) => sum + totalSlices(c), 0);
