@@ -36,6 +36,23 @@ export const raclettesService = {
     return respond(raclette);
   },
 
+  update: async (racletteId: string, patch: Partial<Raclette>): Promise<Raclette> => {
+    const raclette = db.raclettes.find((r) => r.id === racletteId);
+    if (!raclette) throw new Error('Raclette introuvable');
+    Object.assign(raclette, patch);
+    // Un invité retiré ne doit plus compter dans les totaux ni les remboursements.
+    const ids = [raclette.organizerId, ...raclette.guestIds];
+    for (const record of [raclette.consumptions, raclette.provisions, raclette.ratings ?? {}]) {
+      for (const id of Object.keys(record)) if (!ids.includes(id)) delete record[id];
+    }
+    return respond(raclette, 60);
+  },
+
+  remove: async (racletteId: string): Promise<void> => {
+    db.raclettes = db.raclettes.filter((r) => r.id !== racletteId);
+    return respond(undefined, 60);
+  },
+
   addCheese: async (racletteId: string, label: string): Promise<CheeseType[]> => {
     const raclette = db.raclettes.find((r) => r.id === racletteId);
     if (!raclette) throw new Error('Raclette introuvable');
