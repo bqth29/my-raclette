@@ -5,8 +5,12 @@ import { EmptyState, PageContainer, PageHeader, StatusChip, Toast, UserAvatar } 
 import { useApp } from '../context/AppContext';
 import { CheesemongerCard } from '../features/raclettes/CheesemongerCard';
 import { ConsumptionTracker } from '../features/raclettes/ConsumptionTracker';
+import { ProvisionsFormModal } from '../features/raclettes/ProvisionsFormModal';
+import { ProvisionsTable } from '../features/raclettes/ProvisionsTable';
+import type { Provisions, User } from '../types';
 import {
   emptyConsumption,
+  emptyProvisions,
   formatDate,
   isUpcoming,
   participantIds,
@@ -18,8 +22,9 @@ import {
 
 export default function RaclettePage() {
   const { id = '' } = useParams();
-  const { currentUser, getRaclette, getUser, setConsumption, addCheese, setCheesemonger } = useApp();
+  const { currentUser, getRaclette, getUser, setConsumption, addCheese, setCheesemonger, setProvisions } = useApp();
   const [toast, setToast] = useState<string | null>(null);
+  const [provisionsOpen, setProvisionsOpen] = useState(false);
   const raclette = getRaclette(id);
 
   if (!raclette) {
@@ -42,6 +47,9 @@ export default function RaclettePage() {
   const isParticipant = ids.includes(currentUser.id);
   const upcoming = isUpcoming(raclette.date);
 
+  const cheeses = racletteCheeses(raclette);
+  const participants = ids.map((uid) => getUser(uid)).filter((u): u is User => !!u);
+
   const handleAddCheese = async (label: string) => {
     await addCheese(raclette.id, label);
     setToast(`« ${label} » ajouté à la liste de tous les participants.`);
@@ -50,6 +58,12 @@ export default function RaclettePage() {
   const handleSaveCheesemonger = async (name: string) => {
     await setCheesemonger(raclette.id, name);
     setToast(name ? 'Fromager enregistré.' : 'Fromager supprimé.');
+  };
+
+  const handleSaveProvisions = async (provisions: Provisions) => {
+    await setProvisions(raclette.id, provisions);
+    setProvisionsOpen(false);
+    setToast('Provisions enregistrées, le tableau est à jour pour tous les participants.');
   };
 
   return (
@@ -114,6 +128,30 @@ export default function RaclettePage() {
         <Typography color="text.secondary" sx={{ mt: 2 }}>
           Le suivi de ce que vous mangez sera disponible à partir du jour de la raclette.
         </Typography>
+      )}
+      <Box component="section" sx={{ mt: 5 }}>
+        <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 2, mb: 2 }}>
+          <Typography variant="h2" component="h2">
+            Qui amène quoi ?
+          </Typography>
+          {isParticipant && (
+            <Button variant="contained" onClick={() => setProvisionsOpen(true)}>
+              Ajouter des provisions
+            </Button>
+          )}
+        </Box>
+        <ProvisionsTable participants={participants} provisions={raclette.provisions} cheeses={cheeses} />
+      </Box>
+
+      {isParticipant && (
+        <ProvisionsFormModal
+          open={provisionsOpen}
+          initial={raclette.provisions[currentUser.id] ?? emptyProvisions()}
+          cheeses={cheeses}
+          onClose={() => setProvisionsOpen(false)}
+          onSubmit={handleSaveProvisions}
+          onAddCheese={handleAddCheese}
+        />
       )}
       <Toast message={toast} onClose={() => setToast(null)} />
     </PageContainer>

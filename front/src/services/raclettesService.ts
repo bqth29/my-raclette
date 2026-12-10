@@ -1,7 +1,7 @@
 import { DEFAULT_CHEESES } from '../constants/cheeses';
 import type { CheeseType } from '../constants/cheeses';
-import type { Consumption, NewRacletteInput, Raclette } from '../types';
-import { cleanText, normalizeLabel, racletteCheeses } from '../utils/raclette';
+import type { Consumption, NewRacletteInput, Provisions, Raclette } from '../types';
+import { cleanText, hasProvisions, normalizeLabel, racletteCheeses } from '../utils/raclette';
 import { db, respond } from './db';
 
 /** Crée une variété ajoutée, ou renvoie null si le nom est vide ou déjà présent. */
@@ -28,6 +28,7 @@ export const raclettesService = {
       organizerId,
       guestIds: input.guestIds,
       consumptions: {},
+      provisions: {},
       customCheeses,
       plannedCheeseIds: [...input.plannedCheeseIds, ...customCheeses.map((c) => c.id)],
     };
@@ -51,6 +52,32 @@ export const raclettesService = {
     if (clean) raclette.cheesemonger = clean;
     else delete raclette.cheesemonger;
     return respond(raclette.cheesemonger, 60);
+  },
+
+  setProvisions: async (
+    racletteId: string,
+    userId: string,
+    provisions: Provisions,
+  ): Promise<Record<string, Provisions>> => {
+    const raclette = db.raclettes.find((r) => r.id === racletteId);
+    if (!raclette) throw new Error('Raclette introuvable');
+    const clean = (n: number) => Math.max(0, Math.round(Number.isFinite(n) ? n : 0));
+    const next: Provisions = {
+      cheeses: Object.fromEntries(
+        Object.entries(provisions.cheeses)
+          .map(([id, grams]): [string, number] => [id, clean(grams)])
+          .filter(([, grams]) => grams > 0),
+      ),
+      potatoesGrams: clean(provisions.potatoesGrams),
+      charcuterieGrams: clean(provisions.charcuterieGrams),
+      vegetablesGrams: clean(provisions.vegetablesGrams),
+      wineBottles: clean(provisions.wineBottles),
+      costCents: clean(provisions.costCents),
+    };
+    if (hasProvisions(next)) raclette.provisions[userId] = next;
+    else delete raclette.provisions[userId];
+    // On renvoie les provisions de tous les participants : le tableau est partagé.
+    return respond(raclette.provisions, 60);
   },
 
   setConsumption: async (racletteId: string, userId: string, consumption: Consumption): Promise<Raclette> => {

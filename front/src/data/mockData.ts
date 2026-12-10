@@ -1,6 +1,16 @@
-import type { Consumption, Raclette, User } from '../types';
+import type { Consumption, Provisions, Raclette, User } from '../types';
 
 const eat = (potatoes: number, cheeses: Consumption['cheeses']): Consumption => ({ potatoes, cheeses });
+
+const bring = (p: Partial<Provisions>): Provisions => ({
+  cheeses: {},
+  potatoesGrams: 0,
+  charcuterieGrams: 0,
+  vegetablesGrams: 0,
+  wineBottles: 0,
+  costCents: 0,
+  ...p,
+});
 
 export const CURRENT_USER_ID = 'u1';
 
@@ -23,6 +33,10 @@ export const raclettes: Raclette[] = [
     guestIds: ['u2', 'u3'],
     customCheeses: [],
     plannedCheeseIds: ['nature', 'fumee', 'poivre'],
+    provisions: {
+      u1: bring({ cheeses: { nature: 300, fumee: 300, poivre: 200 }, potatoesGrams: 1200, charcuterieGrams: 400, costCents: 4250 }),
+      u2: bring({ wineBottles: 2, costCents: 2400 }),
+    },
     consumptions: {
       u1: eat(5, { nature: 3, fumee: 2, poivre: 1 }),
       u2: eat(7, { nature: 4, fumee: 3, 'piment-espelette': 2 }),
@@ -38,6 +52,7 @@ export const raclettes: Raclette[] = [
     guestIds: ['u1', 'u4', 'u5'],
     customCheeses: [{ id: 'morbier', label: 'Morbier' }],
     plannedCheeseIds: ['nature', 'poivre', 'ail-des-ours', 'morbier'],
+    provisions: {},
     consumptions: {
       u1: eat(6, { nature: 3, poivre: 2, 'ail-des-ours': 3 }),
       u3: eat(5, { nature: 3, fumee: 4 }),
@@ -53,6 +68,11 @@ export const raclettes: Raclette[] = [
     guestIds: ['u2', 'u4', 'u6'],
     customCheeses: [],
     plannedCheeseIds: ['nature', 'fumee'],
+    provisions: {
+      u1: bring({ cheeses: { nature: 400, fumee: 300 }, potatoesGrams: 1500, wineBottles: 2, costCents: 5890 }),
+      u2: bring({ charcuterieGrams: 500, wineBottles: 1, costCents: 4120 }),
+      u4: bring({ cheeses: { poivre: 300 }, vegetablesGrams: 600, costCents: 2750 }),
+    },
     consumptions: {},
   },
   {
@@ -63,6 +83,10 @@ export const raclettes: Raclette[] = [
     guestIds: ['u1', 'u5'],
     customCheeses: [],
     plannedCheeseIds: ['nature', 'piment-espelette'],
+    provisions: {
+      u2: bring({ cheeses: { nature: 500, 'piment-espelette': 300 }, potatoesGrams: 2000, costCents: 6500 }),
+      u1: bring({ charcuterieGrams: 400, wineBottles: 2, costCents: 3980 }),
+    },
     consumptions: {},
   },
   {
@@ -73,6 +97,7 @@ export const raclettes: Raclette[] = [
     guestIds: ['u3', 'u6'],
     customCheeses: [],
     plannedCheeseIds: [],
+    provisions: {},
     consumptions: {
       u3: eat(5, { nature: 3, fumee: 3 }),
       u5: eat(6, { nature: 4, 'piment-espelette': 3 }),
