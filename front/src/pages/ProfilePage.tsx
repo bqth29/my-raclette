@@ -1,0 +1,77 @@
+import { useState } from 'react';
+import { Box, Button, Paper, Stack, Typography } from '@mui/material';
+import { Link as RouterLink, useParams } from 'react-router-dom';
+import { EmptyState, PageContainer, StatCard, Toast, UserAvatar } from '../components/common';
+import { useApp } from '../context/AppContext';
+import { formatMonthYear, isUpcoming, participantIds } from '../utils/raclette';
+
+export default function ProfilePage() {
+  const { id } = useParams();
+  const { currentUser, getUser, raclettes, getFriendshipStatus, sendFriendRequest } = useApp();
+  const [toast, setToast] = useState<string | null>(null);
+
+  const user = getUser(id ?? currentUser.id);
+
+  if (!user) {
+    return (
+      <PageContainer>
+        <EmptyState
+          title="Profil introuvable"
+          action={
+            <Button component={RouterLink} to="/" variant="contained">
+              Retour à l'accueil
+            </Button>
+          }
+        />
+      </PageContainer>
+    );
+  }
+
+  const attended = raclettes.filter((r) => participantIds(r).includes(user.id) && !isUpcoming(r.date)).length;
+  const held = raclettes.filter((r) => r.organizerId === user.id).length;
+  const status = getFriendshipStatus(user.id);
+
+  const handleFriendRequest = async () => {
+    await sendFriendRequest(user.id);
+    setToast(`Demande d'amitié envoyée à ${user.name}.`);
+  };
+
+  return (
+    <PageContainer>
+      <Paper sx={{ p: { xs: 3, md: 4 }, mb: 3 }}>
+        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={3} alignItems={{ sm: 'center' }}>
+          <UserAvatar name={user.name} size={88} />
+          <Box sx={{ flexGrow: 1 }}>
+            <Typography variant="h1" component="h1">
+              {user.name}
+            </Typography>
+            <Typography color="text.secondary">
+              {user.city} – membre depuis {formatMonthYear(user.memberSince)}
+            </Typography>
+          </Box>
+          {status === 'none' && (
+            <Button variant="contained" onClick={handleFriendRequest}>
+              Envoyer une demande d'amitié
+            </Button>
+          )}
+          {status === 'pending' && (
+            <Button variant="outlined" disabled>
+              Demande envoyée
+            </Button>
+          )}
+          {status === 'friend' && (
+            <Button variant="outlined" disabled>
+              Vous êtes amis
+            </Button>
+          )}
+        </Stack>
+      </Paper>
+
+      <Box sx={{ display: 'grid', gap: 3, gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' } }}>
+        <StatCard label="Raclettes auxquelles il/elle a participé" value={attended} />
+        <StatCard label="Raclettes organisées" value={held} />
+      </Box>
+      <Toast message={toast} onClose={() => setToast(null)} />
+    </PageContainer>
+  );
+}

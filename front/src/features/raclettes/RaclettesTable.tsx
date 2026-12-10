@@ -1,0 +1,42 @@
+import { Button, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow } from '@mui/material';
+import { Link as RouterLink } from 'react-router-dom';
+import { StatusChip } from '../../components/common';
+import type { Raclette } from '../../types';
+import { formatDate, isUpcoming, participantIds } from '../../utils/raclette';
+
+export function RaclettesTable({ raclettes }: { raclettes: Raclette[] }) {
+  return (
+    <TableContainer component={Paper}>
+      <Table aria-label="Mes raclettes">
+        <TableHead>
+          <TableRow>
+            <TableCell>Date</TableCell>
+            <TableCell>Lieu</TableCell>
+            <TableCell align="right">Participants</TableCell>
+            <TableCell>Statut</TableCell>
+            <TableCell align="right">
+              <span style={{ position: 'absolute', left: -9999 }}>Actions</span>
+            </TableCell>
+          </TableRow>
+        </TableHead>
+        <TableBody>
+          {raclettes.map((r) => (
+            <TableRow key={r.id} hover>
+              <TableCell sx={{ textTransform: 'capitalize', whiteSpace: 'nowrap' }}>{formatDate(r.date)}</TableCell>
+              <TableCell>{r.place}</TableCell>
+              <TableCell align="right">{participantIds(r).length}</TableCell>
+              <TableCell>
+                <StatusChip upcoming={isUpcoming(r.date)} />
+              </TableCell>
+              <TableCell align="right">
+                <Button component={RouterLink} to={`/raclette/${r.id}`} size="small" variant="outlined">
+                  Voir ma raclette
+                </Button>
+              </TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    </TableContainer>
+  );
+}
