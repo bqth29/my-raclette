@@ -2,12 +2,10 @@ import { Paper, Stack, Table, TableBody, TableCell, TableContainer, TableHead, T
 import { EmptyState, UserAvatar } from '../../components/common';
 import type { CheeseType } from '../../constants/cheeses';
 import type { Provisions, User } from '../../types';
-import { hasProvisions, pluralize, sumProvisions } from '../../utils/raclette';
+import { formatEuros, hasProvisions, pluralize, sumProvisions } from '../../utils/raclette';
 
 const numberFormat = new Intl.NumberFormat('fr-FR');
 const grams = (n: number) => `${numberFormat.format(n)} g`;
-const euroFormat = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' });
-const euros = (cents: number) => euroFormat.format(cents / 100);
 const EMPTY = '–';
 const amount = (n: number, format: (n: number) => string) => (n > 0 ? format(n) : EMPTY);
 
@@ -35,7 +33,7 @@ function ProvisionCells({ provisions, cheeses }: { provisions?: Provisions; chee
       <TableCell>{amount(provisions?.charcuterieGrams ?? 0, grams)}</TableCell>
       <TableCell>{amount(provisions?.vegetablesGrams ?? 0, grams)}</TableCell>
       <TableCell>{amount(provisions?.wineBottles ?? 0, (n) => pluralize(n, 'bouteille'))}</TableCell>
-      <TableCell>{amount(provisions?.costCents ?? 0, euros)}</TableCell>
+      <TableCell>{amount(provisions?.costCents ?? 0, formatEuros)}</TableCell>
     </>
   );
 }

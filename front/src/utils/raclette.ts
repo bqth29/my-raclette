@@ -14,6 +14,11 @@ export const formatDate = (iso: string) => dateFormatter.format(new Date(`${iso}
 export const formatMonthYear = (iso: string) =>
   new Intl.DateTimeFormat('fr-FR', { month: 'long', year: 'numeric' }).format(new Date(iso));
 
+const euroFormat = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' });
+
+/** Formate un montant en centimes : 4250 -> « 42,50 € ». */
+export const formatEuros = (cents: number) => euroFormat.format(cents / 100);
+
 export const isUpcoming = (iso: string) => {
   const today = new Date();
   today.setHours(0, 0, 0, 0);

@@ -7,6 +7,7 @@ import { CheesemongerCard } from '../features/raclettes/CheesemongerCard';
 import { ConsumptionTracker } from '../features/raclettes/ConsumptionTracker';
 import { ProvisionsFormModal } from '../features/raclettes/ProvisionsFormModal';
 import { ProvisionsTable } from '../features/raclettes/ProvisionsTable';
+import { SettlementModal } from '../features/raclettes/SettlementModal';
 import type { Provisions, User } from '../types';
 import {
   emptyConsumption,
@@ -25,6 +26,7 @@ export default function RaclettePage() {
   const { currentUser, getRaclette, getUser, setConsumption, addCheese, setCheesemonger, setProvisions } = useApp();
   const [toast, setToast] = useState<string | null>(null);
   const [provisionsOpen, setProvisionsOpen] = useState(false);
+  const [settlementOpen, setSettlementOpen] = useState(false);
   const raclette = getRaclette(id);
 
   if (!raclette) {
@@ -45,6 +47,7 @@ export default function RaclettePage() {
 
   const ids = participantIds(raclette);
   const isParticipant = ids.includes(currentUser.id);
+  const isOrganizer = currentUser.id === raclette.organizerId;
   const upcoming = isUpcoming(raclette.date);
 
   const cheeses = racletteCheeses(raclette);
@@ -134,11 +137,18 @@ export default function RaclettePage() {
           <Typography variant="h2" component="h2">
             Qui amène quoi ?
           </Typography>
-          {isParticipant && (
-            <Button variant="contained" onClick={() => setProvisionsOpen(true)}>
-              Ajouter des provisions
-            </Button>
-          )}
+          <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
+            {isOrganizer && (
+              <Button variant="outlined" onClick={() => setSettlementOpen(true)}>
+                Remboursements
+              </Button>
+            )}
+            {isParticipant && (
+              <Button variant="contained" onClick={() => setProvisionsOpen(true)}>
+                Ajouter des provisions
+              </Button>
+            )}
+          </Box>
         </Box>
         <ProvisionsTable participants={participants} provisions={raclette.provisions} cheeses={cheeses} />
       </Box>
@@ -151,6 +161,14 @@ export default function RaclettePage() {
           onClose={() => setProvisionsOpen(false)}
           onSubmit={handleSaveProvisions}
           onAddCheese={handleAddCheese}
+        />
+      )}
+      {isOrganizer && (
+        <SettlementModal
+          open={settlementOpen}
+          participants={participants}
+          provisions={raclette.provisions}
+          onClose={() => setSettlementOpen(false)}
         />
       )}
       <Toast message={toast} onClose={() => setToast(null)} />
