@@ -1,4 +1,5 @@
 export * from './AppModal';
+export * from './CounterField';
 export * from './EmptyState';
 export * from './PageContainer';
 export * from './PageHeader';
