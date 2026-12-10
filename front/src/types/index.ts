@@ -17,6 +17,8 @@ export interface Raclette {
   consumptions: Record<string, Consumption>;
   /** Variétés ajoutées par les participants, visibles par tous pour cette raclette */
   customCheeses: CheeseType[];
+  /** Ids des fromages prévus pour la soirée (variétés par défaut ou ajoutées) */
+  plannedCheeseIds: string[];
   /** Fromager où le fromage a été acheté (facultatif) */
   cheesemonger?: string;
 }
@@ -31,6 +33,10 @@ export interface NewRacletteInput {
   date: string;
   place: string;
   guestIds: string[];
+  /** Ids des variétés par défaut prévues */
+  plannedCheeseIds: string[];
+  /** Noms de nouvelles variétés, absentes de la liste par défaut (ajoutées à la raclette) */
+  newCheeseLabels: string[];
 }
 
 export type FriendshipStatus = 'self' | 'friend' | 'pending' | 'none';

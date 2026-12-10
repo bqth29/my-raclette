@@ -28,8 +28,11 @@ export const emptyConsumption = (): Consumption => ({ potatoes: 0, cheeses: {} }
 export const totalSlices = (c?: Consumption) =>
   c ? Object.values(c.cheeses).reduce<number>((sum, n) => sum + n, 0) : 0;
 
-/** Liste complète des fromages d'une raclette : variétés par défaut puis variétés ajoutées. */
-export const racletteCheeses = (r: Raclette): CheeseType[] => [...DEFAULT_CHEESES, ...r.customCheeses];
+/** Liste complète des fromages d'une raclette : ceux qui sont prévus d'abord, puis les autres. */
+export const racletteCheeses = (r: Raclette): CheeseType[] => {
+  const all = [...DEFAULT_CHEESES, ...r.customCheeses];
+  return [...all.filter((c) => r.plannedCheeseIds.includes(c.id)), ...all.filter((c) => !r.plannedCheeseIds.includes(c.id))];
+};
 
 /** Supprime les espaces en début/fin et réduit les espaces multiples. */
 export const cleanText = (text: string) => text.trim().replace(/\s+/g, ' ');

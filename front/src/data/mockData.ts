@@ -22,6 +22,7 @@ export const raclettes: Raclette[] = [
     organizerId: 'u1',
     guestIds: ['u2', 'u3'],
     customCheeses: [],
+    plannedCheeseIds: ['nature', 'fumee', 'poivre'],
     consumptions: {
       u1: eat(5, { nature: 3, fumee: 2, poivre: 1 }),
       u2: eat(7, { nature: 4, fumee: 3, 'piment-espelette': 2 }),
@@ -36,6 +37,7 @@ export const raclettes: Raclette[] = [
     organizerId: 'u3',
     guestIds: ['u1', 'u4', 'u5'],
     customCheeses: [{ id: 'morbier', label: 'Morbier' }],
+    plannedCheeseIds: ['nature', 'poivre', 'ail-des-ours', 'morbier'],
     consumptions: {
       u1: eat(6, { nature: 3, poivre: 2, 'ail-des-ours': 3 }),
       u3: eat(5, { nature: 3, fumee: 4 }),
@@ -50,6 +52,7 @@ export const raclettes: Raclette[] = [
     organizerId: 'u1',
     guestIds: ['u2', 'u4', 'u6'],
     customCheeses: [],
+    plannedCheeseIds: ['nature', 'fumee'],
     consumptions: {},
   },
   {
@@ -59,6 +62,7 @@ export const raclettes: Raclette[] = [
     organizerId: 'u2',
     guestIds: ['u1', 'u5'],
     customCheeses: [],
+    plannedCheeseIds: ['nature', 'piment-espelette'],
     consumptions: {},
   },
   {
@@ -68,6 +72,7 @@ export const raclettes: Raclette[] = [
     organizerId: 'u5',
     guestIds: ['u3', 'u6'],
     customCheeses: [],
+    plannedCheeseIds: [],
     consumptions: {
       u3: eat(5, { nature: 3, fumee: 3 }),
       u5: eat(6, { nature: 4, 'piment-espelette': 3 }),

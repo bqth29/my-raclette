@@ -1,18 +1,35 @@
+import { DEFAULT_CHEESES } from '../constants/cheeses';
 import type { CheeseType } from '../constants/cheeses';
 import type { Consumption, NewRacletteInput, Raclette } from '../types';
 import { cleanText, normalizeLabel, racletteCheeses } from '../utils/raclette';
 import { db, respond } from './db';
 
+/** Crée une variété ajoutée, ou renvoie null si le nom est vide ou déjà présent. */
+const buildCustomCheese = (label: string, existing: readonly CheeseType[], salt = 0): CheeseType | null => {
+  const clean = cleanText(label);
+  if (!clean || existing.some((c) => normalizeLabel(c.label) === normalizeLabel(clean))) return null;
+  return { id: `custom-${Date.now().toString(36)}${salt}`, label: clean };
+};
+
 export const raclettesService = {
   getAll: (): Promise<Raclette[]> => respond(db.raclettes),
 
   create: async (input: NewRacletteInput, organizerId: string): Promise<Raclette> => {
+    // Les nouvelles variétés sont ajoutées à la raclette comme depuis la page "Ma raclette".
+    const customCheeses: CheeseType[] = [];
+    input.newCheeseLabels.forEach((label, i) => {
+      const cheese = buildCustomCheese(label, [...DEFAULT_CHEESES, ...customCheeses], i);
+      if (cheese) customCheeses.push(cheese);
+    });
     const raclette: Raclette = {
       id: `r${Date.now()}`,
+      date: input.date,
+      place: input.place,
       organizerId,
+      guestIds: input.guestIds,
       consumptions: {},
-      customCheeses: [],
-      ...input,
+      customCheeses,
+      plannedCheeseIds: [...input.plannedCheeseIds, ...customCheeses.map((c) => c.id)],
     };
     db.raclettes.push(raclette);
     return respond(raclette);
@@ -21,10 +38,9 @@ export const raclettesService = {
   addCheese: async (racletteId: string, label: string): Promise<CheeseType[]> => {
     const raclette = db.raclettes.find((r) => r.id === racletteId);
     if (!raclette) throw new Error('Raclette introuvable');
-    const clean = label.trim().replace(/\s+/g, ' ');
-    const exists = racletteCheeses(raclette).some((c) => normalizeLabel(c.label) === normalizeLabel(clean));
-    if (!clean || exists) throw new Error('Fromage invalide ou déjà présent');
-    raclette.customCheeses.push({ id: `custom-${Date.now().toString(36)}`, label: clean });
+    const cheese = buildCustomCheese(label, racletteCheeses(raclette));
+    if (!cheese) throw new Error('Fromage invalide ou déjà présent');
+    raclette.customCheeses.push(cheese);
     return respond(raclette.customCheeses, 60);
   },
 

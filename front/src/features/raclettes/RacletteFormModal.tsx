@@ -2,7 +2,34 @@ import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { Autocomplete, Stack, TextField } from '@mui/material';
 import { AppModal } from '../../components/common';
+import { DEFAULT_CHEESES } from '../../constants/cheeses';
+import type { CheeseType } from '../../constants/cheeses';
 import type { NewRacletteInput, User } from '../../types';
+import { cleanText, normalizeLabel } from '../../utils/raclette';
+
+const isDefaultCheese = (id: string) => DEFAULT_CHEESES.some((c) => c.id === id);
+
+/** Un texte saisi correspond à une variété par défaut si le nom est identique, sinon c'est une nouvelle variété. */
+const cheeseFromText = (text: string): CheeseType | null => {
+  const label = cleanText(text);
+  if (!label) return null;
+  return (
+    DEFAULT_CHEESES.find((c) => normalizeLabel(c.label) === normalizeLabel(label)) ?? {
+      id: `new:${normalizeLabel(label)}`,
+      label,
+    }
+  );
+};
+
+/** Transforme la sélection de l'autocomplete (variétés ou texte saisi) en liste sans doublon. */
+const toCheeseSelection = (values: (CheeseType | string)[]): CheeseType[] => {
+  const result: CheeseType[] = [];
+  for (const value of values) {
+    const cheese = typeof value === 'string' ? cheeseFromText(value) : value;
+    if (cheese && !result.some((c) => normalizeLabel(c.label) === normalizeLabel(cheese.label))) result.push(cheese);
+  }
+  return result;
+};
 
 interface Props {
   open: boolean;
@@ -15,6 +42,7 @@ export function RacletteFormModal({ open, guestOptions, onClose, onSubmit }: Pro
   const [date, setDate] = useState('');
   const [place, setPlace] = useState('');
   const [guests, setGuests] = useState<User[]>([]);
+  const [cheeses, setCheeses] = useState<CheeseType[]>([]);
   const [errors, setErrors] = useState<{ date?: string; place?: string }>({});
   const [loading, setLoading] = useState(false);
 
@@ -22,6 +50,7 @@ export function RacletteFormModal({ open, guestOptions, onClose, onSubmit }: Pro
     setDate('');
     setPlace('');
     setGuests([]);
+    setCheeses([]);
     setErrors({});
   };
 
@@ -40,7 +69,13 @@ export function RacletteFormModal({ open, guestOptions, onClose, onSubmit }: Pro
     if (next.date || next.place) return;
 
     setLoading(true);
-    await onSubmit({ date, place: place.trim(), guestIds: guests.map((g) => g.id) });
+    await onSubmit({
+      date,
+      place: place.trim(),
+      guestIds: guests.map((g) => g.id),
+      plannedCheeseIds: cheeses.filter((c) => isDefaultCheese(c.id)).map((c) => c.id),
+      newCheeseLabels: cheeses.filter((c) => !isDefaultCheese(c.id)).map((c) => c.label),
+    });
     setLoading(false);
     reset();
   };
@@ -82,6 +117,24 @@ export function RacletteFormModal({ open, guestOptions, onClose, onSubmit }: Pro
           isOptionEqualToValue={(a, b) => a.id === b.id}
           noOptionsText="Aucune personne trouvée"
           renderInput={(params) => <TextField {...params} label="Personnes à inviter" placeholder="Rechercher un nom" />}
+        />
+        <Autocomplete<CheeseType, true, false, true>
+          multiple
+          freeSolo
+          filterSelectedOptions
+          options={DEFAULT_CHEESES}
+          value={cheeses}
+          onChange={(_, value) => setCheeses(toCheeseSelection(value))}
+          getOptionLabel={(c) => (typeof c === 'string' ? c : c.label)}
+          isOptionEqualToValue={(a, b) => a.id === b.id}
+          renderInput={(params) => (
+            <TextField
+              {...params}
+              label="Fromages prévus"
+              placeholder="Choisir ou saisir une variété"
+              helperText="Absente de la liste ? Saisissez son nom puis appuyez sur Entrée pour l'ajouter."
+            />
+          )}
         />
       </Stack>
     </AppModal>
