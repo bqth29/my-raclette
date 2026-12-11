@@ -1,4 +1,5 @@
 export * from './AppModal';
+export * from './AvatarStack';
 export * from './CounterField';
 export * from './EmptyState';
 export * from './Logo';

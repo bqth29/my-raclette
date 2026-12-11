@@ -1,7 +1,8 @@
-import { Button, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
+import { Box, Button, Paper, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
 import { Link as RouterLink } from 'react-router-dom';
-import { StatusChip } from '../../components/common';
-import type { Raclette } from '../../types';
+import { AvatarStack, StatusChip } from '../../components/common';
+import { useApp } from '../../context/AppContext';
+import type { Raclette, User } from '../../types';
 import { countInvitations, formatDate, isUpcoming, participantIds } from '../../utils/raclette';
 
 interface Props {
@@ -11,6 +12,8 @@ interface Props {
 }
 
 export function RaclettesTable({ raclettes, currentUserId, onEdit }: Props) {
+  const { getUser } = useApp();
+
   return (
     <TableContainer component={Paper}>
       <Table aria-label="Mes raclettes">
@@ -31,12 +34,17 @@ export function RaclettesTable({ raclettes, currentUserId, onEdit }: Props) {
               <TableCell sx={{ textTransform: 'capitalize', whiteSpace: 'nowrap' }}>{formatDate(r.date)}</TableCell>
               <TableCell>{r.place}</TableCell>
               <TableCell align="right">
-                {participantIds(r).length}
-                {countInvitations(r, 'pending') > 0 && (
-                  <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
-                    + {countInvitations(r, 'pending')} en attente
-                  </Typography>
-                )}
+                <Stack alignItems="flex-end">
+                  <Stack direction="row" spacing={1} alignItems="center">
+                    <AvatarStack users={participantIds(r).map(getUser).filter((u): u is User => !!u)} />
+                    <Box component="span">{participantIds(r).length}</Box>
+                  </Stack>
+                  {countInvitations(r, 'pending') > 0 && (
+                    <Typography variant="caption" color="text.secondary">
+                      + {countInvitations(r, 'pending')} en attente
+                    </Typography>
+                  )}
+                </Stack>
               </TableCell>
               <TableCell>
                 <StatusChip upcoming={isUpcoming(r.date)} />
