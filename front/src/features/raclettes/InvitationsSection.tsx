@@ -1,4 +1,4 @@
-import { Box, Button, Link, Paper, Stack, Typography } from '@mui/material';
+import { Button, List, ListItem, ListItemAvatar, ListItemButton, ListItemText, Paper, Stack, Typography } from '@mui/material';
 import { Link as RouterLink } from 'react-router-dom';
 import { UserAvatar } from '../../components/common';
 import type { Notify } from '../../components/common';
@@ -6,7 +6,10 @@ import { useApp } from '../../context/AppContext';
 import { formatDate } from '../../utils/raclette';
 import { useInvitationActions } from './useInvitationActions';
 
-/** Invitations reçues, à accepter ou refuser. N'affiche rien s'il n'y en a pas. */
+/**
+ * Invitations reçues, à accepter ou refuser. N'affiche rien s'il n'y en a pas.
+ * Même rangée cliquable que les listes de participants et d'amis : toute la ligne mène à la raclette.
+ */
 export function InvitationsSection({ notify }: { notify: Notify }) {
   const { pendingInvitations, getUser } = useApp();
   const { busy, accept, decline } = useInvitationActions(notify);
@@ -18,33 +21,40 @@ export function InvitationsSection({ notify }: { notify: Notify }) {
       <Typography id="invitations-title" variant="h2" component="h2" sx={{ mb: 1 }}>
         Invitations ({pendingInvitations.length})
       </Typography>
-      {pendingInvitations.map((raclette) => {
-        const organizer = getUser(raclette.organizerId);
-        return (
-          <Stack key={raclette.id} direction="row" spacing={2} alignItems="center" sx={{ py: 1, flexWrap: 'wrap', rowGap: 1 }}>
-            {organizer && <UserAvatar name={organizer.name} size={40} />}
-            <Box sx={{ flexGrow: 1, minWidth: 200 }}>
-              <Link component={RouterLink} to={`/raclette/${raclette.id}`} underline="hover" color="inherit" sx={{ fontWeight: 600 }}>
-                {raclette.place}
-              </Link>
-              <Typography variant="body2" color="text.secondary" sx={{ textTransform: 'capitalize' }}>
-                {formatDate(raclette.date)}
-                <Box component="span" sx={{ textTransform: 'none' }}>
-                  {organizer ? ` – invité par ${organizer.name}` : ''}
-                </Box>
-              </Typography>
-            </Box>
-            <Stack direction="row" spacing={1}>
-              <Button variant="contained" size="small" disabled={busy} onClick={() => accept(raclette)}>
-                Accepter
-              </Button>
-              <Button variant="outlined" size="small" disabled={busy} onClick={() => decline(raclette)}>
-                Refuser
-              </Button>
-            </Stack>
-          </Stack>
-        );
-      })}
+      <List disablePadding>
+        {pendingInvitations.map((raclette) => {
+          const organizer = getUser(raclette.organizerId);
+          return (
+            <ListItem key={raclette.id} disablePadding sx={{ flexWrap: 'wrap', columnGap: 1 }}>
+              <ListItemButton component={RouterLink} to={`/raclette/${raclette.id}`} sx={{ flex: '1 1 220px' }}>
+                {organizer && (
+                  <ListItemAvatar>
+                    <UserAvatar name={organizer.name} />
+                  </ListItemAvatar>
+                )}
+                <ListItemText
+                  primary={raclette.place}
+                  primaryTypographyProps={{ fontWeight: 600 }}
+                  secondary={
+                    <>
+                      <span style={{ textTransform: 'capitalize' }}>{formatDate(raclette.date)}</span>
+                      {organizer ? ` – invité par ${organizer.name}` : ''}
+                    </>
+                  }
+                />
+              </ListItemButton>
+              <Stack direction="row" spacing={1} sx={{ pl: 2, pb: 1 }}>
+                <Button variant="contained" size="small" disabled={busy} onClick={() => accept(raclette)}>
+                  Accepter
+                </Button>
+                <Button variant="outlined" size="small" disabled={busy} onClick={() => decline(raclette)}>
+                  Refuser
+                </Button>
+              </Stack>
+            </ListItem>
+          );
+        })}
+      </List>
     </Paper>
   );
 }
