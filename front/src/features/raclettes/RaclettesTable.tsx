@@ -4,7 +4,13 @@ import { StatusChip } from '../../components/common';
 import type { Raclette } from '../../types';
 import { formatDate, isUpcoming, participantIds } from '../../utils/raclette';
 
-export function RaclettesTable({ raclettes }: { raclettes: Raclette[] }) {
+interface Props {
+  raclettes: Raclette[];
+  currentUserId: string;
+  onEdit: (raclette: Raclette) => void;
+}
+
+export function RaclettesTable({ raclettes, currentUserId, onEdit }: Props) {
   return (
     <TableContainer component={Paper}>
       <Table aria-label="Mes raclettes">
@@ -29,6 +35,11 @@ export function RaclettesTable({ raclettes }: { raclettes: Raclette[] }) {
                 <StatusChip upcoming={isUpcoming(r.date)} />
               </TableCell>
               <TableCell align="right">
+                {r.organizerId === currentUserId && (
+                  <Button size="small" onClick={() => onEdit(r)} sx={{ mr: 1 }}>
+                    Modifier
+                  </Button>
+                )}
                 <Button component={RouterLink} to={`/raclette/${r.id}`} size="small" variant="outlined">
                   Voir ma raclette
                 </Button>

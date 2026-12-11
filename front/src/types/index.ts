@@ -5,6 +5,9 @@ export interface User {
   name: string;
   city: string;
   memberSince: string; // ISO date
+  preferences?: string;
+  constraints?: string;
+  appliance?: { brand: string; pans: number };
 }
 
 export interface Raclette {
@@ -23,6 +26,13 @@ export interface Raclette {
   cheesemonger?: string;
   /** Ce que chaque participant apporte, par id d'utilisateur */
   provisions: Record<string, Provisions>;
+  /** Notes sur 5, par id d'utilisateur */
+  ratings?: Record<string, { cheese?: number; mood?: number }>;
+  comments?: { id: string; authorId: string; text: string }[];
+  /** Photo de groupe (data URL) */
+  photo?: string;
+  /** Nombre de poêlons de l'appareil apporté, par id d'utilisateur */
+  appliances?: Record<string, number>;
 }
 
 export interface Consumption {

@@ -4,13 +4,17 @@ import { EmptyState, PageContainer, PageHeader, Toast } from '../components/comm
 import { useApp } from '../context/AppContext';
 import { RacletteFormModal } from '../features/raclettes/RacletteFormModal';
 import { RaclettesTable } from '../features/raclettes/RaclettesTable';
-import type { NewRacletteInput } from '../types';
+import { EditRacletteModal } from '../features/raclettes/EditRacletteModal';
+import { NextBanner } from '../features/raclettes/NextBanner';
+import type { NewRacletteInput, Raclette } from '../types';
 import { participantIds } from '../utils/raclette';
 
 export default function HomePage() {
   const { currentUser, users, raclettes, addRaclette } = useApp();
   const [modalOpen, setModalOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
+
+  const [editing, setEditing] = useState<Raclette | null>(null);
 
   const mine = raclettes
     .filter((r) => participantIds(r).includes(currentUser.id))
@@ -24,6 +28,7 @@ export default function HomePage() {
 
   return (
     <PageContainer>
+      <NextBanner raclettes={mine} />
       <PageHeader
         title={`Bonjour, ${currentUser.name}`}
         subtitle="Retrouvez vos soirées raclette passées et à venir."
@@ -38,7 +43,7 @@ export default function HomePage() {
         Mes raclettes
       </Typography>
       {mine.length > 0 ? (
-        <RaclettesTable raclettes={mine} />
+        <RaclettesTable raclettes={mine} currentUserId={currentUser.id} onEdit={setEditing} />
       ) : (
         <Paper>
           <EmptyState
@@ -59,6 +64,17 @@ export default function HomePage() {
         onClose={() => setModalOpen(false)}
         onSubmit={handleCreate}
       />
+      {editing && (
+        <EditRacletteModal
+          raclette={editing}
+          guestOptions={users.filter((u) => u.id !== editing.organizerId)}
+          onClose={() => setEditing(null)}
+          onDone={(message) => {
+            setEditing(null);
+            setToast(message);
+          }}
+        />
+      )}
       <Toast message={toast} onClose={() => setToast(null)} />
     </PageContainer>
   );

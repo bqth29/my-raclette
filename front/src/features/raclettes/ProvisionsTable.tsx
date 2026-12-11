@@ -1,4 +1,4 @@
-import { Paper, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
+import { Box, Paper, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
 import { EmptyState, UserAvatar } from '../../components/common';
 import type { CheeseType } from '../../constants/cheeses';
 import type { Provisions, User } from '../../types';
@@ -47,7 +47,7 @@ interface Props {
 }
 
 export function ProvisionsTable({ participants, provisions, cheeses }: Props) {
-  if (participants.every((u) => !hasProvisions(provisions[u.id]))) {
+  if (participants.every((u) => !hasProvisions(provisions[u.id]) && !u.constraints)) {
     return (
       <Paper>
         <EmptyState
@@ -80,7 +80,14 @@ export function ProvisionsTable({ participants, provisions, cheeses }: Props) {
               <TableCell component="th" scope="row">
                 <Stack direction="row" spacing={1.5} alignItems="center">
                   <UserAvatar name={user.name} size={28} />
-                  <span>{user.name}</span>
+                  <Box>
+                    {user.name}
+                    {user.constraints && (
+                      <Typography variant="body2" color="error">
+                        ⚠️ {user.constraints}
+                      </Typography>
+                    )}
+                  </Box>
                 </Stack>
               </TableCell>
               <ProvisionCells provisions={provisions[user.id]} cheeses={cheeses} />

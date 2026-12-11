@@ -8,6 +8,8 @@ import { ConsumptionTracker } from '../features/raclettes/ConsumptionTracker';
 import { ProvisionsFormModal } from '../features/raclettes/ProvisionsFormModal';
 import { ProvisionsTable } from '../features/raclettes/ProvisionsTable';
 import { SettlementModal } from '../features/raclettes/SettlementModal';
+import { Appliances } from '../features/raclettes/Appliances';
+import { Souvenirs } from '../features/raclettes/Souvenirs';
 import type { Provisions, User } from '../types';
 import {
   emptyConsumption,
@@ -152,6 +154,10 @@ export default function RaclettePage() {
         </Box>
         <ProvisionsTable participants={participants} provisions={raclette.provisions} cheeses={cheeses} />
       </Box>
+
+      <Appliances raclette={raclette} participants={participants} />
+
+      <Souvenirs key={raclette.id} raclette={raclette} />
 
       {isParticipant && (
         <ProvisionsFormModal

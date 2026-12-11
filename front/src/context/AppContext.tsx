@@ -19,6 +19,9 @@ interface AppContextValue {
   setCheesemonger: (racletteId: string, name: string) => Promise<void>;
   setProvisions: (racletteId: string, provisions: Provisions) => Promise<void>;
   sendFriendRequest: (userId: string) => Promise<void>;
+  updateRaclette: (racletteId: string, patch: Partial<Raclette>) => Promise<void>;
+  removeRaclette: (racletteId: string) => Promise<void>;
+  updateProfile: (patch: Partial<User>) => Promise<void>;
 }
 
 const AppContext = createContext<AppContextValue | null>(null);
@@ -75,6 +78,21 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setRaclettes((prev) => prev.map((r) => (r.id === racletteId ? { ...r, provisions: all } : r)));
   }, []);
 
+  const updateRaclette = useCallback(async (racletteId: string, patch: Partial<Raclette>) => {
+    const updated = await raclettesService.update(racletteId, patch);
+    setRaclettes((prev) => prev.map((r) => (r.id === racletteId ? updated : r)));
+  }, []);
+
+  const removeRaclette = useCallback(async (racletteId: string) => {
+    await raclettesService.remove(racletteId);
+    setRaclettes((prev) => prev.filter((r) => r.id !== racletteId));
+  }, []);
+
+  const updateProfile = useCallback(async (patch: Partial<User>) => {
+    const updated = await usersService.update(CURRENT_USER_ID, patch);
+    setUsers((prev) => prev.map((u) => (u.id === updated.id ? updated : u)));
+  }, []);
+
   const sendFriendRequest = useCallback(async (userId: string) => {
     setSentRequestIds(await usersService.sendFriendRequest(userId));
   }, []);
@@ -101,8 +119,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setCheesemonger,
       setProvisions,
       sendFriendRequest,
+      updateRaclette,
+      removeRaclette,
+      updateProfile,
     };
-  }, [currentUser, users, raclettes, friendIds, sentRequestIds, addRaclette, setConsumption, addCheese, setCheesemonger, setProvisions, sendFriendRequest]);
+  }, [currentUser, users, raclettes, friendIds, sentRequestIds, addRaclette, setConsumption, addCheese, setCheesemonger, setProvisions, sendFriendRequest, updateRaclette, removeRaclette, updateProfile]);
 
   if (!ready || !value) {
     return (
