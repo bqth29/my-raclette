@@ -1,4 +1,4 @@
-import { Box, Button, Chip, Link, Paper, Stack, Typography } from '@mui/material';
+import { Box, Button, Chip, List, ListItem, ListItemAvatar, ListItemButton, ListItemText, Paper, Stack, Typography } from '@mui/material';
 import type { ReactNode } from 'react';
 import { Link as RouterLink } from 'react-router-dom';
 import { UserAvatar } from '../../components/common';
@@ -7,20 +7,18 @@ import { useApp } from '../../context/AppContext';
 import type { User } from '../../types';
 import { useFriendActions } from './useFriendActions';
 
+/** Même rangée cliquable que la liste des participants d'une raclette : toute la ligne mène au profil. */
 function PersonRow({ user, children }: { user: User; children?: ReactNode }) {
   return (
-    <Stack direction="row" spacing={2} alignItems="center" sx={{ py: 1, flexWrap: 'wrap', rowGap: 1 }}>
-      <UserAvatar name={user.name} size={40} />
-      <Box sx={{ flexGrow: 1, minWidth: 140 }}>
-        <Link component={RouterLink} to={`/profil/${user.id}`} underline="hover" color="inherit" sx={{ fontWeight: 600 }}>
-          {user.name}
-        </Link>
-        <Typography variant="body2" color="text.secondary">
-          {user.city}
-        </Typography>
-      </Box>
+    <ListItem disablePadding sx={{ flexWrap: 'wrap', columnGap: 1 }}>
+      <ListItemButton component={RouterLink} to={`/profil/${user.id}`} sx={{ flex: '1 1 220px' }}>
+        <ListItemAvatar>
+          <UserAvatar name={user.name} />
+        </ListItemAvatar>
+        <ListItemText primary={user.name} secondary={user.city} />
+      </ListItemButton>
       {children}
-    </Stack>
+    </ListItem>
   );
 }
 
@@ -49,18 +47,20 @@ export function FriendsSection({ notify }: { notify: Notify }) {
 
         {receivedRequests.length > 0 && (
           <Subsection title={`Demandes reçues (${receivedRequests.length})`}>
-            {receivedRequests.map(({ request, user }) => (
-              <PersonRow key={request.id} user={user}>
-                <Stack direction="row" spacing={1}>
-                  <Button variant="contained" size="small" disabled={busy} onClick={() => accept(user)}>
-                    Accepter
-                  </Button>
-                  <Button variant="outlined" size="small" disabled={busy} onClick={() => decline(user)}>
-                    Refuser
-                  </Button>
-                </Stack>
-              </PersonRow>
-            ))}
+            <List disablePadding>
+              {receivedRequests.map(({ request, user }) => (
+                <PersonRow key={request.id} user={user}>
+                  <Stack direction="row" spacing={1} sx={{ pl: 2, pb: 1 }}>
+                    <Button variant="contained" size="small" disabled={busy} onClick={() => accept(user)}>
+                      Accepter
+                    </Button>
+                    <Button variant="outlined" size="small" disabled={busy} onClick={() => decline(user)}>
+                      Refuser
+                    </Button>
+                  </Stack>
+                </PersonRow>
+              ))}
+            </List>
           </Subsection>
         )}
 
@@ -70,17 +70,23 @@ export function FriendsSection({ notify }: { notify: Notify }) {
               Pas encore d'amis. Rendez-vous sur le profil d'un participant à vos raclettes pour lui envoyer une demande.
             </Typography>
           ) : (
-            friends.map((user) => <PersonRow key={user.id} user={user} />)
+            <List disablePadding>
+              {friends.map((user) => (
+                <PersonRow key={user.id} user={user} />
+              ))}
+            </List>
           )}
         </Subsection>
 
         {sentRequests.length > 0 && (
           <Subsection title="Demandes envoyées">
-            {sentRequests.map(({ request, user }) => (
-              <PersonRow key={request.id} user={user}>
-                <Chip size="small" variant="outlined" label="En attente" />
-              </PersonRow>
-            ))}
+            <List disablePadding>
+              {sentRequests.map(({ request, user }) => (
+                <PersonRow key={request.id} user={user}>
+                  <Chip size="small" variant="outlined" label="En attente" sx={{ mr: 2 }} />
+                </PersonRow>
+              ))}
+            </List>
           </Subsection>
         )}
       </Stack>

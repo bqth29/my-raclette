@@ -119,39 +119,42 @@ export default function RaclettePage() {
       </Box>
 
       <Box sx={{ display: 'grid', gap: 3, gridTemplateColumns: { xs: '1fr', md: '1.2fr 1fr' }, alignItems: 'start' }}>
-        <Paper sx={{ p: 3 }}>
-          <Stack direction="row" justifyContent="space-between" alignItems="center">
-            <Typography variant="h2" component="h2">
-              Participants ({ids.length})
-            </Typography>
-            <Chip label={`${pluralize(racletteTotalSlices(raclette), 'tranche')} au total`} variant="outlined" size="small" />
-          </Stack>
-          <List>
-            {[{ uid: raclette.organizerId, status: null }, ...sortedInvitations(raclette).map((i) => ({ uid: i.userId, status: i.status }))].map(
-              ({ uid, status }) => {
-                const user = getUser(uid);
-                if (!user) return null;
-                const consumption = raclette.consumptions[uid];
-                const eaten =
-                  !upcoming && consumption && (status === null || status === 'accepted')
-                    ? `${pluralize(totalSlices(consumption), 'tranche')} de fromage, ${pluralize(consumption.potatoes, 'pomme de terre', 'pommes de terre')}`
-                    : null;
-                const secondary = [uid === raclette.organizerId ? 'Organisateur' : null, eaten].filter(Boolean).join(' – ');
-                return (
-                  <ListItem key={uid} disablePadding>
-                    <ListItemButton component={RouterLink} to={`/profil/${uid}`}>
-                      <ListItemAvatar>
-                        <UserAvatar name={user.name} />
-                      </ListItemAvatar>
-                      <ListItemText primary={user.name} secondary={secondary || undefined} />
-                      {status && <InvitationChip status={status} />}
-                    </ListItemButton>
-                  </ListItem>
-                );
-              },
-            )}
-          </List>
-        </Paper>
+        <Stack spacing={3}>
+          <Paper sx={{ p: 3 }}>
+            <Stack direction="row" justifyContent="space-between" alignItems="center">
+              <Typography variant="h2" component="h2">
+                Participants ({ids.length})
+              </Typography>
+              <Chip label={`${pluralize(racletteTotalSlices(raclette), 'tranche')} au total`} variant="outlined" size="small" />
+            </Stack>
+            <List>
+              {[{ uid: raclette.organizerId, status: null }, ...sortedInvitations(raclette).map((i) => ({ uid: i.userId, status: i.status }))].map(
+                ({ uid, status }) => {
+                  const user = getUser(uid);
+                  if (!user) return null;
+                  const consumption = raclette.consumptions[uid];
+                  const eaten =
+                    !upcoming && consumption && (status === null || status === 'accepted')
+                      ? `${pluralize(totalSlices(consumption), 'tranche')} de fromage, ${pluralize(consumption.potatoes, 'pomme de terre', 'pommes de terre')}`
+                      : null;
+                  const secondary = [uid === raclette.organizerId ? 'Organisateur' : null, eaten].filter(Boolean).join(' – ');
+                  return (
+                    <ListItem key={uid} disablePadding>
+                      <ListItemButton component={RouterLink} to={`/profil/${uid}`}>
+                        <ListItemAvatar>
+                          <UserAvatar name={user.name} />
+                        </ListItemAvatar>
+                        <ListItemText primary={user.name} secondary={secondary || undefined} />
+                        {status && <InvitationChip status={status} />}
+                      </ListItemButton>
+                    </ListItem>
+                  );
+                },
+              )}
+            </List>
+          </Paper>
+          <Appliances raclette={raclette} participants={participants} />
+        </Stack>
 
         {isParticipant && (
           <ConsumptionTracker
@@ -188,8 +191,6 @@ export default function RaclettePage() {
         </Box>
         <ProvisionsTable participants={participants} provisions={raclette.provisions} cheeses={cheeses} />
       </Box>
-
-      <Appliances raclette={raclette} participants={participants} />
 
       <Souvenirs key={raclette.id} raclette={raclette} />
 
