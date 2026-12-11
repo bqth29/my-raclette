@@ -10,12 +10,4 @@ export const usersService = {
     Object.assign(user, patch);
     return respond(user, 60);
   },
-
-  getFriendship: () =>
-    respond({ friendIds: db.friendIds, sentRequestIds: db.sentRequestIds }),
-
-  sendFriendRequest: async (toUserId: string): Promise<string[]> => {
-    if (!db.sentRequestIds.includes(toUserId)) db.sentRequestIds.push(toUserId);
-    return respond(db.sentRequestIds);
-  },
 };

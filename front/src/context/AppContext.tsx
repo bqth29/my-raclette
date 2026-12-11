@@ -2,8 +2,10 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import type { ReactNode } from 'react';
 import { Box, CircularProgress } from '@mui/material';
 import { raclettesService } from '../services/raclettesService';
+import { friendsService } from '../services/friendsService';
 import { usersService } from '../services/usersService';
-import type { Consumption, FriendshipStatus, NewRacletteInput, Provisions, Raclette, User } from '../types';
+import { getFriendshipStatus, otherParty } from '../utils/friends';
+import type { Consumption, FriendRequest, FriendRequestEntry, FriendshipStatus, NewRacletteInput, Provisions, Raclette, User } from '../types';
 
 interface AppContextValue {
   currentUser: User;
@@ -11,6 +13,12 @@ interface AppContextValue {
   raclettes: Raclette[];
   getUser: (id: string) => User | undefined;
   getRaclette: (id: string) => Raclette | undefined;
+  /** Amis de l'utilisateur connecté, par ordre alphabétique */
+  friends: User[];
+  /** Demandes d'amitié que l'utilisateur connecté doit accepter ou refuser */
+  receivedRequests: FriendRequestEntry[];
+  /** Demandes envoyées par l'utilisateur connecté, en attente de réponse */
+  sentRequests: FriendRequestEntry[];
   getFriendshipStatus: (userId: string) => FriendshipStatus;
   addRaclette: (input: NewRacletteInput) => Promise<Raclette>;
   setConsumption: (racletteId: string, consumption: Consumption) => Promise<void>;
@@ -18,6 +26,8 @@ interface AppContextValue {
   setCheesemonger: (racletteId: string, name: string) => Promise<void>;
   setProvisions: (racletteId: string, provisions: Provisions) => Promise<void>;
   sendFriendRequest: (userId: string) => Promise<void>;
+  acceptFriendRequest: (fromUserId: string) => Promise<void>;
+  declineFriendRequest: (fromUserId: string) => Promise<void>;
   updateRaclette: (racletteId: string, patch: Partial<Raclette>) => Promise<void>;
   removeRaclette: (racletteId: string) => Promise<void>;
   updateProfile: (patch: Partial<User>) => Promise<void>;
@@ -28,21 +38,19 @@ const AppContext = createContext<AppContextValue | null>(null);
 export function AppProvider({ userId, children }: { userId: string; children: ReactNode }) {
   const [users, setUsers] = useState<User[]>([]);
   const [raclettes, setRaclettes] = useState<Raclette[]>([]);
-  const [friendIds, setFriendIds] = useState<string[]>([]);
-  const [sentRequestIds, setSentRequestIds] = useState<string[]>([]);
+  const [friendRequests, setFriendRequests] = useState<FriendRequest[]>([]);
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    Promise.all([usersService.getAll(), raclettesService.getAll(), usersService.getFriendship()]).then(
+    Promise.all([usersService.getAll(), raclettesService.getAll(), friendsService.getForUser(userId)]).then(
       ([u, r, f]) => {
         setUsers(u);
         setRaclettes(r);
-        setFriendIds(f.friendIds);
-        setSentRequestIds(f.sentRequestIds);
+        setFriendRequests(f);
         setReady(true);
       },
     );
-  }, []);
+  }, [userId]);
 
   const currentUser = users.find((u) => u.id === userId);
 
@@ -92,37 +100,58 @@ export function AppProvider({ userId, children }: { userId: string; children: Re
     setUsers((prev) => prev.map((u) => (u.id === updated.id ? updated : u)));
   }, [userId]);
 
-  const sendFriendRequest = useCallback(async (userId: string) => {
-    setSentRequestIds(await usersService.sendFriendRequest(userId));
-  }, []);
+  const sendFriendRequest = useCallback(
+    async (toUserId: string) => setFriendRequests(await friendsService.send(userId, toUserId)),
+    [userId],
+  );
+
+  const acceptFriendRequest = useCallback(
+    async (fromUserId: string) => setFriendRequests(await friendsService.accept(userId, fromUserId)),
+    [userId],
+  );
+
+  const declineFriendRequest = useCallback(
+    async (fromUserId: string) => setFriendRequests(await friendsService.decline(userId, fromUserId)),
+    [userId],
+  );
 
   const value = useMemo<AppContextValue | null>(() => {
     if (!currentUser) return null;
+
+    const entries = (status: 'accepted' | 'pending', direction?: 'from' | 'to'): FriendRequestEntry[] =>
+      friendRequests.flatMap((request) => {
+        if (request.status !== status) return [];
+        if (direction === 'from' && request.fromId !== userId) return [];
+        if (direction === 'to' && request.toId !== userId) return [];
+        const user = users.find((u) => u.id === otherParty(request, userId));
+        return user ? [{ request, user }] : [];
+      });
+
     return {
       currentUser,
       users,
       raclettes,
       getUser: (id) => users.find((u) => u.id === id),
       getRaclette: (id) => raclettes.find((r) => r.id === id),
-      getFriendshipStatus: (id) =>
-        id === userId
-          ? 'self'
-          : friendIds.includes(id)
-            ? 'friend'
-            : sentRequestIds.includes(id)
-              ? 'pending'
-              : 'none',
+      friends: entries('accepted')
+        .map((e) => e.user)
+        .sort((a, b) => a.name.localeCompare(b.name, 'fr')),
+      receivedRequests: entries('pending', 'to'),
+      sentRequests: entries('pending', 'from'),
+      getFriendshipStatus: (id) => getFriendshipStatus(friendRequests, userId, id),
       addRaclette,
       setConsumption,
       addCheese,
       setCheesemonger,
       setProvisions,
       sendFriendRequest,
+      acceptFriendRequest,
+      declineFriendRequest,
       updateRaclette,
       removeRaclette,
       updateProfile,
     };
-  }, [userId, currentUser, users, raclettes, friendIds, sentRequestIds, addRaclette, setConsumption, addCheese, setCheesemonger, setProvisions, sendFriendRequest, updateRaclette, removeRaclette, updateProfile]);
+  }, [userId, currentUser, users, raclettes, friendRequests, addRaclette, setConsumption, addCheese, setCheesemonger, setProvisions, sendFriendRequest, acceptFriendRequest, declineFriendRequest, updateRaclette, removeRaclette, updateProfile]);
 
   if (!ready || !value) {
     return (

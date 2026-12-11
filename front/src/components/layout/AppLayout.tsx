@@ -1,4 +1,4 @@
-import { AppBar, Box, Button, Toolbar, Typography } from '@mui/material';
+import { AppBar, Badge, Box, Button, Toolbar, Typography } from '@mui/material';
 import { Link as RouterLink, NavLink, Outlet } from 'react-router-dom';
 import LogoutIcon from '@mui/icons-material/Logout';
 import { useApp } from '../../context/AppContext';
@@ -11,7 +11,8 @@ const navSx = {
 };
 
 export function AppLayout() {
-  const { currentUser } = useApp();
+  const { currentUser, receivedRequests } = useApp();
+  const pending = receivedRequests.length;
   const { logout } = useAuth();
 
   return (
@@ -36,7 +37,17 @@ export function AppLayout() {
           <Button component={NavLink} to="/" end sx={navSx}>
             Accueil
           </Button>
-          <Button component={NavLink} to="/profil" sx={navSx} startIcon={<UserAvatar name={currentUser.name} size={24} />}>
+          <Button
+            component={NavLink}
+            to="/profil"
+            sx={navSx}
+            aria-label={pending > 0 ? `Profil, ${pending} demande${pending > 1 ? 's' : ''} d'amitié en attente` : undefined}
+            startIcon={
+              <Badge badgeContent={pending} color="secondary" overlap="circular">
+                <UserAvatar name={currentUser.name} size={24} />
+              </Badge>
+            }
+          >
             Profil
           </Button>
           <Button onClick={logout} sx={{ color: 'inherit' }} startIcon={<LogoutIcon />}>

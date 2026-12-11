@@ -1,4 +1,4 @@
-import type { AccountCredentials, Consumption, Provisions, Raclette, User } from '../types';
+import type { AccountCredentials, Consumption, FriendRequest, Provisions, Raclette, User } from '../types';
 
 const eat = (potatoes: number, cheeses: Consumption['cheeses']): Consumption => ({ potatoes, cheeses });
 
@@ -109,6 +109,12 @@ export const raclettes: Raclette[] = [
   },
 ];
 
-/** Amis du user courant et demandes déjà envoyées */
-export const friendIds: string[] = ['u2', 'u3'];
-export const sentRequestIds: string[] = ['u5'];
+/** Amitiés et demandes en attente (Camille = u1) */
+export const friendRequests: FriendRequest[] = [
+  { id: 'f1', fromId: 'u1', toId: 'u2', status: 'accepted', createdAt: '2025-10-15' },
+  { id: 'f2', fromId: 'u3', toId: 'u1', status: 'accepted', createdAt: '2025-11-05' },
+  { id: 'f3', fromId: 'u2', toId: 'u3', status: 'accepted', createdAt: '2025-11-20' },
+  { id: 'f4', fromId: 'u1', toId: 'u5', status: 'pending', createdAt: '2026-03-01' }, // envoyée par Camille
+  { id: 'f5', fromId: 'u4', toId: 'u1', status: 'pending', createdAt: '2026-03-10' }, // reçue par Camille
+  { id: 'f6', fromId: 'u6', toId: 'u1', status: 'pending', createdAt: '2026-03-12' }, // reçue par Camille
+];

@@ -1,12 +1,11 @@
-import { credentials, friendIds, raclettes, sentRequestIds, users } from '../data/mockData';
+import { credentials, friendRequests, raclettes, users } from '../data/mockData';
 
 /** Base de données en mémoire (remplacée par une vraie API plus tard). */
 export const db = {
   users: structuredClone(users),
   credentials: structuredClone(credentials),
   raclettes: structuredClone(raclettes),
-  friendIds: [...friendIds],
-  sentRequestIds: [...sentRequestIds],
+  friendRequests: structuredClone(friendRequests),
 };
 
 /** Simule la latence réseau et renvoie toujours une copie. */

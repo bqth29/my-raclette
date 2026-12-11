@@ -63,7 +63,28 @@ export interface Provisions {
   costCents: number;
 }
 
-export type FriendshipStatus = 'self' | 'friend' | 'pending' | 'none';
+/**
+ * Relation entre l'utilisateur connecté et un autre utilisateur :
+ * `sent` = demande envoyée par moi, `received` = demande qu'il/elle m'a envoyée.
+ */
+export type FriendshipStatus = 'self' | 'friend' | 'sent' | 'received' | 'none';
+
+export type FriendRequestStatus = 'pending' | 'accepted';
+
+/** Une relation entre deux utilisateurs (au plus une par paire). Un refus supprime la demande. */
+export interface FriendRequest {
+  id: string;
+  fromId: string;
+  toId: string;
+  status: FriendRequestStatus;
+  createdAt: string; // ISO date
+}
+
+/** Une demande avec l'autre utilisateur concerné, déjà résolu */
+export interface FriendRequestEntry {
+  request: FriendRequest;
+  user: User;
+}
 
 /** Identifiants d'un compte (mock : dans une vraie API, le mot de passe n'est jamais stocké ni renvoyé en clair). */
 export interface AccountCredentials {
