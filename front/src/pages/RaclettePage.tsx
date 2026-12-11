@@ -109,15 +109,6 @@ export default function RaclettePage() {
         </Alert>
       )}
 
-      <Box sx={{ mb: 3 }}>
-        <CheesemongerCard
-          key={raclette.id}
-          value={raclette.cheesemonger}
-          editable={isParticipant}
-          onSave={handleSaveCheesemonger}
-        />
-      </Box>
-
       <Box sx={{ display: 'grid', gap: 3, gridTemplateColumns: { xs: '1fr', md: '1.2fr 1fr' }, alignItems: 'start' }}>
         <Stack spacing={3}>
           <Paper sx={{ p: 3 }}>
@@ -171,6 +162,7 @@ export default function RaclettePage() {
           Le suivi de ce que vous mangez sera disponible à partir du jour de la raclette.
         </Typography>
       )}
+
       <Box component="section" sx={{ mt: 5 }}>
         <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 2, mb: 2 }}>
           <Typography variant="h2" component="h2">
@@ -190,6 +182,17 @@ export default function RaclettePage() {
           </Box>
         </Box>
         <ProvisionsTable participants={participants} provisions={raclette.provisions} cheeses={cheeses} />
+      </Box>
+
+      <Box component="section" sx={{ mt: 5 }}>
+        <Box sx={{ mb: 3, gap: 2 }}>
+          <CheesemongerCard
+            key={raclette.id}
+            value={raclette.cheesemonger}
+            editable={isParticipant}
+            onSave={handleSaveCheesemonger}
+          />
+        </Box>
       </Box>
 
       <Souvenirs key={raclette.id} raclette={raclette} />
