@@ -1,7 +1,7 @@
 import { DEFAULT_CHEESES } from '../constants/cheeses';
 import type { CheeseType } from '../constants/cheeses';
-import type { Consumption, NewRacletteInput, Provisions, Raclette } from '../types';
-import { cleanText, hasProvisions, normalizeLabel, racletteCheeses } from '../utils/raclette';
+import type { Consumption, NewRacletteInput, Provisions, Raclette, RacletteUpdate } from '../types';
+import { cleanText, hasProvisions, isUpcoming, normalizeLabel, participantIds, racletteCheeses } from '../utils/raclette';
 import { db, respond } from './db';
 
 /** Crée une variété ajoutée, ou renvoie null si le nom est vide ou déjà présent. */
@@ -9,6 +9,25 @@ const buildCustomCheese = (label: string, existing: readonly CheeseType[], salt 
   const clean = cleanText(label);
   if (!clean || existing.some((c) => normalizeLabel(c.label) === normalizeLabel(clean))) return null;
   return { id: `custom-${Date.now().toString(36)}${salt}`, label: clean };
+};
+
+export class InvitationError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'InvitationError';
+  }
+}
+
+/** Ids valides à inviter : sans doublon, sans l'organisateur, et qui existent. */
+const validInviteeIds = (ids: string[], organizerId: string) =>
+  [...new Set(ids)].filter((id) => id !== organizerId && db.users.some((u) => u.id === id));
+
+/** Une personne qui n'est plus participante ne doit plus compter dans les totaux ni les remboursements. */
+const pruneNonParticipants = (raclette: Raclette) => {
+  const ids = participantIds(raclette);
+  for (const record of [raclette.consumptions, raclette.provisions, raclette.ratings ?? {}, raclette.appliances ?? {}]) {
+    for (const id of Object.keys(record)) if (!ids.includes(id)) delete record[id];
+  }
 };
 
 export const raclettesService = {
@@ -26,7 +45,7 @@ export const raclettesService = {
       date: input.date,
       place: input.place,
       organizerId,
-      guestIds: input.guestIds,
+      invitations: validInviteeIds(input.inviteeIds, organizerId).map((userId) => ({ userId, status: 'pending' })),
       consumptions: {},
       provisions: {},
       customCheeses,
@@ -36,15 +55,36 @@ export const raclettesService = {
     return respond(raclette);
   },
 
-  update: async (racletteId: string, patch: Partial<Raclette>): Promise<Raclette> => {
+  update: async (racletteId: string, patch: RacletteUpdate): Promise<Raclette> => {
     const raclette = db.raclettes.find((r) => r.id === racletteId);
     if (!raclette) throw new Error('Raclette introuvable');
     Object.assign(raclette, patch);
-    // Un invité retiré ne doit plus compter dans les totaux ni les remboursements.
-    const ids = [raclette.organizerId, ...raclette.guestIds];
-    for (const record of [raclette.consumptions, raclette.provisions, raclette.ratings ?? {}, raclette.appliances ?? {}]) {
-      for (const id of Object.keys(record)) if (!ids.includes(id)) delete record[id];
-    }
+    return respond(raclette, 60);
+  },
+
+  /**
+   * Remplace la liste des invités (organisateur uniquement). Les personnes déjà invitées gardent leur
+   * réponse, les nouvelles reçoivent une invitation en attente, les retirées perdent leur invitation.
+   */
+  setInvitees: async (actorId: string, racletteId: string, userIds: string[]): Promise<Raclette> => {
+    const raclette = db.raclettes.find((r) => r.id === racletteId);
+    if (!raclette) throw new Error('Raclette introuvable');
+    if (raclette.organizerId !== actorId) throw new InvitationError("Seul l'organisateur peut modifier les invités.");
+    raclette.invitations = validInviteeIds(userIds, raclette.organizerId).map(
+      (userId) => raclette.invitations.find((i) => i.userId === userId) ?? { userId, status: 'pending' },
+    );
+    pruneNonParticipants(raclette);
+    return respond(raclette, 60);
+  },
+
+  /** Réponse de l'invité (`actorId`) à sa propre invitation. Possible une seule fois, avant la raclette. */
+  respondToInvitation: async (actorId: string, racletteId: string, accept: boolean): Promise<Raclette> => {
+    const raclette = db.raclettes.find((r) => r.id === racletteId);
+    if (!raclette) throw new Error('Raclette introuvable');
+    const invitation = raclette.invitations.find((i) => i.userId === actorId);
+    if (!invitation || invitation.status !== 'pending') throw new InvitationError("Cette invitation n'est plus en attente.");
+    if (!isUpcoming(raclette.date)) throw new InvitationError('Cette raclette a déjà eu lieu.');
+    invitation.status = accept ? 'accepted' : 'declined';
     return respond(raclette, 60);
   },
 

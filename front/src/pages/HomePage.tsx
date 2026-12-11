@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Button, Paper, Typography } from '@mui/material';
-import { EmptyState, PageContainer, PageHeader, Toast } from '../components/common';
+import { EmptyState, PageContainer, PageHeader, Toast, useToast } from '../components/common';
 import { useApp } from '../context/AppContext';
+import { InvitationsSection } from '../features/raclettes/InvitationsSection';
 import { RacletteFormModal } from '../features/raclettes/RacletteFormModal';
 import { RaclettesTable } from '../features/raclettes/RaclettesTable';
 import { EditRacletteModal } from '../features/raclettes/EditRacletteModal';
@@ -12,7 +13,7 @@ import { participantIds } from '../utils/raclette';
 export default function HomePage() {
   const { currentUser, users, raclettes, addRaclette } = useApp();
   const [modalOpen, setModalOpen] = useState(false);
-  const [toast, setToast] = useState<string | null>(null);
+  const { notify, toastProps } = useToast();
 
   const [editing, setEditing] = useState<Raclette | null>(null);
 
@@ -23,7 +24,7 @@ export default function HomePage() {
   const handleCreate = async (input: NewRacletteInput) => {
     await addRaclette(input);
     setModalOpen(false);
-    setToast('Raclette ajoutée.');
+    notify(input.inviteeIds.length > 0 ? 'Raclette ajoutée, les invitations sont envoyées.' : 'Raclette ajoutée.');
   };
 
   return (
@@ -38,6 +39,8 @@ export default function HomePage() {
           </Button>
         }
       />
+
+      <InvitationsSection notify={notify} />
 
       <Typography variant="h2" component="h2" sx={{ mb: 2 }}>
         Mes raclettes
@@ -71,11 +74,11 @@ export default function HomePage() {
           onClose={() => setEditing(null)}
           onDone={(message) => {
             setEditing(null);
-            setToast(message);
+            notify(message);
           }}
         />
       )}
-      <Toast message={toast} onClose={() => setToast(null)} />
+      <Toast {...toastProps} />
     </PageContainer>
   );
 }

@@ -3,7 +3,7 @@ import type { ChangeEvent } from 'react';
 import { Box, Button, Paper, Rating, Stack, TextField, Typography } from '@mui/material';
 import { useApp } from '../../context/AppContext';
 import type { Raclette } from '../../types';
-import { isUpcoming, totalSlices } from '../../utils/raclette';
+import { isUpcoming, participantIds, totalSlices } from '../../utils/raclette';
 import { formatNumber } from '../../utils/stats';
 
 // Estimations : tranche de 25 g, pomme de terre de 100 g, coureur de 70 kg.
@@ -31,7 +31,7 @@ export function Souvenirs({ raclette }: { raclette: Raclette }) {
   const { currentUser, getUser, updateRaclette } = useApp();
   const [text, setText] = useState('');
   const [photoError, setPhotoError] = useState(false);
-  const isParticipant = [raclette.organizerId, ...raclette.guestIds].includes(currentUser.id);
+  const isParticipant = participantIds(raclette).includes(currentUser.id);
   const upcoming = isUpcoming(raclette.date);
   const ratings = raclette.ratings ?? {};
   const comments = raclette.comments ?? [];

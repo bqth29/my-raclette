@@ -1,6 +1,8 @@
-import type { AccountCredentials, Consumption, FriendRequest, Provisions, Raclette, User } from '../types';
+import type { AccountCredentials, Consumption, FriendRequest, InvitationStatus, Provisions, Raclette, RacletteInvitation, User } from '../types';
 
 const eat = (potatoes: number, cheeses: Consumption['cheeses']): Consumption => ({ potatoes, cheeses });
+
+const guest = (userId: string, status: InvitationStatus = 'accepted'): RacletteInvitation => ({ userId, status });
 
 const bring = (p: Partial<Provisions>): Provisions => ({
   cheeses: {},
@@ -33,7 +35,7 @@ export const raclettes: Raclette[] = [
     place: 'Chez Camille, Lyon',
     cheesemonger: 'La Fromagerie des Brotteaux, Lyon',
     organizerId: 'u1',
-    guestIds: ['u2', 'u3'],
+    invitations: [guest('u2'), guest('u3')],
     customCheeses: [],
     plannedCheeseIds: ['nature', 'fumee', 'poivre'],
     provisions: {
@@ -52,7 +54,7 @@ export const raclettes: Raclette[] = [
     place: 'Chalet des Aravis',
     cheesemonger: 'Fromagerie Les Aravis, La Clusaz',
     organizerId: 'u3',
-    guestIds: ['u1', 'u4', 'u5'],
+    invitations: [guest('u1'), guest('u4'), guest('u5')],
     customCheeses: [{ id: 'morbier', label: 'Morbier' }],
     plannedCheeseIds: ['nature', 'poivre', 'ail-des-ours', 'morbier'],
     provisions: {},
@@ -68,7 +70,7 @@ export const raclettes: Raclette[] = [
     date: '2026-12-20',
     place: 'Bureau – open space (raclette de Noël)',
     organizerId: 'u1',
-    guestIds: ['u2', 'u4', 'u6'],
+    invitations: [guest('u2'), guest('u4'), guest('u6', 'pending'), guest('u5', 'declined')],
     customCheeses: [],
     plannedCheeseIds: ['nature', 'fumee'],
     provisions: {
@@ -83,7 +85,7 @@ export const raclettes: Raclette[] = [
     date: '2027-01-10',
     place: 'Chez Julien, Grenoble',
     organizerId: 'u2',
-    guestIds: ['u1', 'u5'],
+    invitations: [guest('u1'), guest('u5')],
     customCheeses: [],
     plannedCheeseIds: ['nature', 'piment-espelette'],
     provisions: {
@@ -97,7 +99,7 @@ export const raclettes: Raclette[] = [
     date: '2026-10-03',
     place: 'Chez Léa, Chambéry',
     organizerId: 'u5',
-    guestIds: ['u3', 'u6'],
+    invitations: [guest('u3'), guest('u6')],
     customCheeses: [],
     plannedCheeseIds: [],
     provisions: {},
@@ -106,6 +108,17 @@ export const raclettes: Raclette[] = [
       u5: eat(6, { nature: 4, 'piment-espelette': 3 }),
       u6: eat(7, { nature: 3, poivre: 2, 'ail-des-ours': 3 }),
     },
+  },
+  {
+    id: 'r6',
+    date: '2027-02-06',
+    place: 'Chez Thomas, Paris',
+    organizerId: 'u4',
+    invitations: [guest('u1', 'pending'), guest('u3'), guest('u5', 'pending')],
+    customCheeses: [],
+    plannedCheeseIds: ['nature', 'poivre'],
+    provisions: {},
+    consumptions: {},
   },
 ];
 

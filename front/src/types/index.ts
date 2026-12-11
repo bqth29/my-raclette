@@ -15,7 +15,11 @@ export interface Raclette {
   date: string; // ISO date (YYYY-MM-DD)
   place: string;
   organizerId: string;
-  guestIds: string[];
+  /**
+   * Invitations envoyées par l'organisateur. Seuls l'organisateur et les invités qui ont accepté
+   * sont des participants (voir `participantIds`).
+   */
+  invitations: RacletteInvitation[];
   /** Ce que chaque participant a mangé, par id d'utilisateur */
   consumptions: Record<string, Consumption>;
   /** Variétés ajoutées par les participants, visibles par tous pour cette raclette */
@@ -35,6 +39,16 @@ export interface Raclette {
   appliances?: Record<string, number>;
 }
 
+export type InvitationStatus = 'pending' | 'accepted' | 'declined';
+
+export interface RacletteInvitation {
+  userId: string;
+  status: InvitationStatus;
+}
+
+/** Champs modifiables d'une raclette. Les invitations passent par leurs propres actions (envoi, réponse). */
+export type RacletteUpdate = Partial<Omit<Raclette, 'id' | 'organizerId' | 'invitations'>>;
+
 export interface Consumption {
   potatoes: number;
   /** Nombre de tranches par variété (clé : id d'une variété par défaut ou ajoutée) */
@@ -44,7 +58,8 @@ export interface Consumption {
 export interface NewRacletteInput {
   date: string;
   place: string;
-  guestIds: string[];
+  /** Personnes à inviter : elles recevront une invitation à accepter ou refuser */
+  inviteeIds: string[];
   /** Ids des variétés par défaut prévues */
   plannedCheeseIds: string[];
   /** Noms de nouvelles variétés, absentes de la liste par défaut (ajoutées à la raclette) */

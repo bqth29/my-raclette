@@ -5,12 +5,15 @@ import { raclettesService } from '../services/raclettesService';
 import { friendsService } from '../services/friendsService';
 import { usersService } from '../services/usersService';
 import { getFriendshipStatus, otherParty } from '../utils/friends';
-import type { Consumption, FriendRequest, FriendRequestEntry, FriendshipStatus, NewRacletteInput, Provisions, Raclette, User } from '../types';
+import { invitationOf, isUpcoming } from '../utils/raclette';
+import type { Consumption, FriendRequest, FriendRequestEntry, FriendshipStatus, NewRacletteInput, Provisions, Raclette, RacletteUpdate, User } from '../types';
 
 interface AppContextValue {
   currentUser: User;
   users: User[];
   raclettes: Raclette[];
+  /** Raclettes à venir auxquelles l'utilisateur connecté est invité et n'a pas encore répondu */
+  pendingInvitations: Raclette[];
   getUser: (id: string) => User | undefined;
   getRaclette: (id: string) => Raclette | undefined;
   /** Amis de l'utilisateur connecté, par ordre alphabétique */
@@ -28,7 +31,10 @@ interface AppContextValue {
   sendFriendRequest: (userId: string) => Promise<void>;
   acceptFriendRequest: (fromUserId: string) => Promise<void>;
   declineFriendRequest: (fromUserId: string) => Promise<void>;
-  updateRaclette: (racletteId: string, patch: Partial<Raclette>) => Promise<void>;
+  updateRaclette: (racletteId: string, patch: RacletteUpdate) => Promise<void>;
+  respondToInvitation: (racletteId: string, accept: boolean) => Promise<void>;
+  /** Organisateur : remplace la liste des invités (les nouveaux reçoivent une invitation) */
+  setInvitees: (racletteId: string, userIds: string[]) => Promise<void>;
   removeRaclette: (racletteId: string) => Promise<void>;
   updateProfile: (patch: Partial<User>) => Promise<void>;
 }
@@ -85,10 +91,26 @@ export function AppProvider({ userId, children }: { userId: string; children: Re
     setRaclettes((prev) => prev.map((r) => (r.id === racletteId ? { ...r, provisions: all } : r)));
   }, [userId]);
 
-  const updateRaclette = useCallback(async (racletteId: string, patch: Partial<Raclette>) => {
+  const updateRaclette = useCallback(async (racletteId: string, patch: RacletteUpdate) => {
     const updated = await raclettesService.update(racletteId, patch);
     setRaclettes((prev) => prev.map((r) => (r.id === racletteId ? updated : r)));
   }, []);
+
+  const respondToInvitation = useCallback(
+    async (racletteId: string, accept: boolean) => {
+      const updated = await raclettesService.respondToInvitation(userId, racletteId, accept);
+      setRaclettes((prev) => prev.map((r) => (r.id === racletteId ? updated : r)));
+    },
+    [userId],
+  );
+
+  const setInvitees = useCallback(
+    async (racletteId: string, userIds: string[]) => {
+      const updated = await raclettesService.setInvitees(userId, racletteId, userIds);
+      setRaclettes((prev) => prev.map((r) => (r.id === racletteId ? updated : r)));
+    },
+    [userId],
+  );
 
   const removeRaclette = useCallback(async (racletteId: string) => {
     await raclettesService.remove(racletteId);
@@ -131,6 +153,9 @@ export function AppProvider({ userId, children }: { userId: string; children: Re
       currentUser,
       users,
       raclettes,
+      pendingInvitations: raclettes
+        .filter((r) => isUpcoming(r.date) && invitationOf(r, userId)?.status === 'pending')
+        .sort((a, b) => a.date.localeCompare(b.date)),
       getUser: (id) => users.find((u) => u.id === id),
       getRaclette: (id) => raclettes.find((r) => r.id === id),
       friends: entries('accepted')
@@ -148,10 +173,12 @@ export function AppProvider({ userId, children }: { userId: string; children: Re
       acceptFriendRequest,
       declineFriendRequest,
       updateRaclette,
+      respondToInvitation,
+      setInvitees,
       removeRaclette,
       updateProfile,
     };
-  }, [userId, currentUser, users, raclettes, friendRequests, addRaclette, setConsumption, addCheese, setCheesemonger, setProvisions, sendFriendRequest, acceptFriendRequest, declineFriendRequest, updateRaclette, removeRaclette, updateProfile]);
+  }, [userId, currentUser, users, raclettes, friendRequests, addRaclette, setConsumption, addCheese, setCheesemonger, setProvisions, sendFriendRequest, acceptFriendRequest, declineFriendRequest, updateRaclette, respondToInvitation, setInvitees, removeRaclette, updateProfile]);
 
   if (!ready || !value) {
     return (

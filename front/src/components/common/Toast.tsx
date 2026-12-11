@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { Alert, Snackbar } from '@mui/material';
 
 export type ToastSeverity = 'success' | 'error';
@@ -22,4 +22,12 @@ export function Toast({ message, severity = 'success', onClose }: Props) {
       </Alert>
     </Snackbar>
   );
+}
+
+/** État d'un toast : `notify(...)` l'affiche, `toastProps` se passe à `<Toast {...toastProps} />`. */
+export function useToast() {
+  const [toast, setToast] = useState<{ message: string; severity: ToastSeverity } | null>(null);
+  const notify: Notify = (message, severity = 'success') => setToast({ message, severity });
+  const toastProps = { message: toast?.message ?? null, severity: toast?.severity, onClose: () => setToast(null) };
+  return { notify, toastProps };
 }

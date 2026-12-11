@@ -11,7 +11,8 @@ const navSx = {
 };
 
 export function AppLayout() {
-  const { currentUser, receivedRequests } = useApp();
+  const { currentUser, receivedRequests, pendingInvitations } = useApp();
+  const invitations = pendingInvitations.length;
   const pending = receivedRequests.length;
   const { logout } = useAuth();
 
@@ -34,8 +35,16 @@ export function AppLayout() {
           >
             Ça fond !
           </Typography>
-          <Button component={NavLink} to="/" end sx={navSx}>
-            Accueil
+          <Button
+            component={NavLink}
+            to="/"
+            end
+            sx={navSx}
+            aria-label={invitations > 0 ? `Accueil, ${invitations} invitation${invitations > 1 ? 's' : ''} en attente` : undefined}
+          >
+            <Badge badgeContent={invitations} color="secondary" sx={{ '& .MuiBadge-badge': { right: -14 } }}>
+              Accueil
+            </Badge>
           </Button>
           <Button
             component={NavLink}

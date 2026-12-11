@@ -1,6 +1,6 @@
 import { DEFAULT_CHEESES } from '../constants/cheeses';
 import type { CheeseType } from '../constants/cheeses';
-import type { Consumption, Provisions, Raclette } from '../types';
+import type { Consumption, InvitationStatus, Provisions, Raclette, RacletteInvitation } from '../types';
 
 const dateFormatter = new Intl.DateTimeFormat('fr-FR', {
   weekday: 'long',
@@ -25,7 +25,29 @@ export const isUpcoming = (iso: string) => {
   return new Date(`${iso}T00:00:00`) >= today;
 };
 
-export const participantIds = (r: Raclette) => [r.organizerId, ...r.guestIds];
+/** L'organisateur et les invités qui ont accepté (les invitations en attente ou refusées n'en font pas partie). */
+export const participantIds = (r: Raclette) => [
+  r.organizerId,
+  ...r.invitations.filter((i) => i.status === 'accepted').map((i) => i.userId),
+];
+
+export const invitationOf = (r: Raclette, userId: string): RacletteInvitation | undefined =>
+  r.invitations.find((i) => i.userId === userId);
+
+export const countInvitations = (r: Raclette, status: InvitationStatus) =>
+  r.invitations.filter((i) => i.status === status).length;
+
+export const INVITATION_LABELS: Record<InvitationStatus, string> = {
+  pending: 'En attente',
+  accepted: 'A accepté',
+  declined: 'A refusé',
+};
+
+const INVITATION_ORDER: Record<InvitationStatus, number> = { accepted: 0, pending: 1, declined: 2 };
+
+/** Invitations triées : acceptées, puis en attente, puis refusées. */
+export const sortedInvitations = (r: Raclette) =>
+  [...r.invitations].sort((a, b) => INVITATION_ORDER[a.status] - INVITATION_ORDER[b.status]);
 
 export const emptyConsumption = (): Consumption => ({ potatoes: 0, cheeses: {} });
 

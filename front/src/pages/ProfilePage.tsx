@@ -1,8 +1,6 @@
-import { useState } from 'react';
 import { Box, Button, Paper, Stack, Typography } from '@mui/material';
 import { Link as RouterLink, useParams } from 'react-router-dom';
-import { EmptyState, PageContainer, StatCard, Toast, UserAvatar } from '../components/common';
-import type { Notify, ToastSeverity } from '../components/common';
+import { EmptyState, PageContainer, StatCard, Toast, UserAvatar, useToast } from '../components/common';
 import { useApp } from '../context/AppContext';
 import { FriendsSection } from '../features/friends/FriendsSection';
 import { useFriendActions } from '../features/friends/useFriendActions';
@@ -13,8 +11,7 @@ import { formatMonthYear, isUpcoming, participantIds } from '../utils/raclette';
 export default function ProfilePage() {
   const { id } = useParams();
   const { currentUser, getUser, raclettes, getFriendshipStatus } = useApp();
-  const [toast, setToast] = useState<{ message: string; severity: ToastSeverity } | null>(null);
-  const notify: Notify = (message, severity = 'success') => setToast({ message, severity });
+  const { notify, toastProps } = useToast();
   const friendActions = useFriendActions(notify);
 
   const user = getUser(id ?? currentUser.id);
@@ -95,7 +92,7 @@ export default function ProfilePage() {
       {isMe && <FriendsSection notify={notify} />}
       {(isMe || status === 'friend') && <ProfileDetails key={user.id} user={user} editable={isMe} onSaved={() => notify('Profil mis à jour.')} />}
       {isMe && <ProfileStats userId={user.id} />}
-      <Toast message={toast?.message ?? null} severity={toast?.severity} onClose={() => setToast(null)} />
+      <Toast {...toastProps} />
     </PageContainer>
   );
 }
