@@ -1,9 +1,11 @@
 import { useState } from 'react';
-import { Box, Button, Chip, List, ListItem, ListItemAvatar, ListItemButton, ListItemText, Paper, Stack, Typography } from '@mui/material';
+import { Alert, Box, Button, Chip, List, ListItem, ListItemAvatar, ListItemButton, ListItemText, Paper, Stack, Typography } from '@mui/material';
 import { Link as RouterLink, useParams } from 'react-router-dom';
-import { EmptyState, PageContainer, PageHeader, StatusChip, Toast, UserAvatar } from '../components/common';
+import { EmptyState, PageContainer, PageHeader, StatusChip, Toast, UserAvatar, useToast } from '../components/common';
 import { useApp } from '../context/AppContext';
 import { CheesemongerCard } from '../features/raclettes/CheesemongerCard';
+import { InvitationChip } from '../features/raclettes/InvitationChip';
+import { useInvitationActions } from '../features/raclettes/useInvitationActions';
 import { ConsumptionTracker } from '../features/raclettes/ConsumptionTracker';
 import { ProvisionsFormModal } from '../features/raclettes/ProvisionsFormModal';
 import { ProvisionsTable } from '../features/raclettes/ProvisionsTable';
@@ -15,18 +17,21 @@ import {
   emptyConsumption,
   emptyProvisions,
   formatDate,
+  invitationOf,
   isUpcoming,
   participantIds,
   pluralize,
   racletteCheeses,
   racletteTotalSlices,
+  sortedInvitations,
   totalSlices,
 } from '../utils/raclette';
 
 export default function RaclettePage() {
   const { id = '' } = useParams();
   const { currentUser, getRaclette, getUser, setConsumption, addCheese, setCheesemonger, setProvisions } = useApp();
-  const [toast, setToast] = useState<string | null>(null);
+  const { notify, toastProps } = useToast();
+  const invitationActions = useInvitationActions(notify);
   const [provisionsOpen, setProvisionsOpen] = useState(false);
   const [settlementOpen, setSettlementOpen] = useState(false);
   const raclette = getRaclette(id);
@@ -51,24 +56,26 @@ export default function RaclettePage() {
   const isParticipant = ids.includes(currentUser.id);
   const isOrganizer = currentUser.id === raclette.organizerId;
   const upcoming = isUpcoming(raclette.date);
+  const myInvitation = invitationOf(raclette, currentUser.id);
+  const organizer = getUser(raclette.organizerId);
 
   const cheeses = racletteCheeses(raclette);
   const participants = ids.map((uid) => getUser(uid)).filter((u): u is User => !!u);
 
   const handleAddCheese = async (label: string) => {
     await addCheese(raclette.id, label);
-    setToast(`« ${label} » ajouté à la liste de tous les participants.`);
+    notify(`« ${label} » ajouté à la liste de tous les participants.`);
   };
 
   const handleSaveCheesemonger = async (name: string) => {
     await setCheesemonger(raclette.id, name);
-    setToast(name ? 'Fromager enregistré.' : 'Fromager supprimé.');
+    notify(name ? 'Fromager enregistré.' : 'Fromager supprimé.');
   };
 
   const handleSaveProvisions = async (provisions: Provisions) => {
     await setProvisions(raclette.id, provisions);
     setProvisionsOpen(false);
-    setToast('Provisions enregistrées, le tableau est à jour pour tous les participants.');
+    notify('Provisions enregistrées, le tableau est à jour pour tous les participants.');
   };
 
   return (
@@ -78,46 +85,67 @@ export default function RaclettePage() {
       </Button>
       <PageHeader title={raclette.place} subtitle={formatDate(raclette.date)} action={<StatusChip upcoming={upcoming} />} />
 
-      <Box sx={{ mb: 3 }}>
-        <CheesemongerCard
-          key={raclette.id}
-          value={raclette.cheesemonger}
-          editable={isParticipant}
-          onSave={handleSaveCheesemonger}
-        />
-      </Box>
+      {myInvitation?.status === 'pending' && upcoming && (
+        <Alert
+          severity="info"
+          sx={{ mb: 3, alignItems: 'center' }}
+          action={
+            <Stack direction="row" spacing={1}>
+              <Button variant="contained" size="small" disabled={invitationActions.busy} onClick={() => invitationActions.accept(raclette)}>
+                Accepter
+              </Button>
+              <Button variant="outlined" size="small" color="inherit" disabled={invitationActions.busy} onClick={() => invitationActions.decline(raclette)}>
+                Refuser
+              </Button>
+            </Stack>
+          }
+        >
+          {organizer ? `${organizer.name} vous invite à cette raclette.` : 'Vous êtes invité(e) à cette raclette.'} Venez-vous ?
+        </Alert>
+      )}
+      {myInvitation?.status === 'declined' && (
+        <Alert severity="info" sx={{ mb: 3 }}>
+          Vous avez refusé l'invitation à cette raclette.
+        </Alert>
+      )}
 
       <Box sx={{ display: 'grid', gap: 3, gridTemplateColumns: { xs: '1fr', md: '1.2fr 1fr' }, alignItems: 'start' }}>
-        <Paper sx={{ p: 3 }}>
-          <Stack direction="row" justifyContent="space-between" alignItems="center">
-            <Typography variant="h2" component="h2">
-              Participants ({ids.length})
-            </Typography>
-            <Chip label={`${pluralize(racletteTotalSlices(raclette), 'tranche')} au total`} variant="outlined" size="small" />
-          </Stack>
-          <List>
-            {ids.map((uid) => {
-              const user = getUser(uid);
-              if (!user) return null;
-              const consumption = raclette.consumptions[uid];
-              const eaten =
-                !upcoming && consumption
-                  ? `${pluralize(totalSlices(consumption), 'tranche')} de fromage, ${pluralize(consumption.potatoes, 'pomme de terre', 'pommes de terre')}`
-                  : null;
-              const secondary = [uid === raclette.organizerId ? 'Organisateur' : null, eaten].filter(Boolean).join(' – ');
-              return (
-                <ListItem key={uid} disablePadding>
-                  <ListItemButton component={RouterLink} to={`/profil/${uid}`}>
-                    <ListItemAvatar>
-                      <UserAvatar name={user.name} />
-                    </ListItemAvatar>
-                    <ListItemText primary={user.name} secondary={secondary || undefined} />
-                  </ListItemButton>
-                </ListItem>
-              );
-            })}
-          </List>
-        </Paper>
+        <Stack spacing={3}>
+          <Paper sx={{ p: 3 }}>
+            <Stack direction="row" justifyContent="space-between" alignItems="center">
+              <Typography variant="h2" component="h2">
+                Participants ({ids.length})
+              </Typography>
+              <Chip label={`${pluralize(racletteTotalSlices(raclette), 'tranche')} au total`} variant="outlined" size="small" />
+            </Stack>
+            <List>
+              {[{ uid: raclette.organizerId, status: null }, ...sortedInvitations(raclette).map((i) => ({ uid: i.userId, status: i.status }))].map(
+                ({ uid, status }) => {
+                  const user = getUser(uid);
+                  if (!user) return null;
+                  const consumption = raclette.consumptions[uid];
+                  const eaten =
+                    !upcoming && consumption && (status === null || status === 'accepted')
+                      ? `${pluralize(totalSlices(consumption), 'tranche')} de fromage, ${pluralize(consumption.potatoes, 'pomme de terre', 'pommes de terre')}`
+                      : null;
+                  const secondary = [uid === raclette.organizerId ? 'Organisateur' : null, eaten].filter(Boolean).join(' – ');
+                  return (
+                    <ListItem key={uid} disablePadding>
+                      <ListItemButton component={RouterLink} to={`/profil/${uid}`}>
+                        <ListItemAvatar>
+                          <UserAvatar name={user.name} />
+                        </ListItemAvatar>
+                        <ListItemText primary={user.name} secondary={secondary || undefined} />
+                        {status && <InvitationChip status={status} />}
+                      </ListItemButton>
+                    </ListItem>
+                  );
+                },
+              )}
+            </List>
+          </Paper>
+          <Appliances raclette={raclette} participants={participants} />
+        </Stack>
 
         {isParticipant && (
           <ConsumptionTracker
@@ -134,6 +162,7 @@ export default function RaclettePage() {
           Le suivi de ce que vous mangez sera disponible à partir du jour de la raclette.
         </Typography>
       )}
+
       <Box component="section" sx={{ mt: 5 }}>
         <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 2, mb: 2 }}>
           <Typography variant="h2" component="h2">
@@ -155,7 +184,16 @@ export default function RaclettePage() {
         <ProvisionsTable participants={participants} provisions={raclette.provisions} cheeses={cheeses} />
       </Box>
 
-      <Appliances raclette={raclette} participants={participants} />
+      <Box component="section" sx={{ mt: 5 }}>
+        <Box sx={{ mb: 3, gap: 2 }}>
+          <CheesemongerCard
+            key={raclette.id}
+            value={raclette.cheesemonger}
+            editable={isParticipant}
+            onSave={handleSaveCheesemonger}
+          />
+        </Box>
+      </Box>
 
       <Souvenirs key={raclette.id} raclette={raclette} />
 
@@ -177,7 +215,7 @@ export default function RaclettePage() {
           onClose={() => setSettlementOpen(false)}
         />
       )}
-      <Toast message={toast} onClose={() => setToast(null)} />
+      <Toast {...toastProps} />
     </PageContainer>
   );
 }

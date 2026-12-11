@@ -1,16 +1,18 @@
-import { useState } from 'react';
 import { Box, Button, Paper, Stack, Typography } from '@mui/material';
 import { Link as RouterLink, useParams } from 'react-router-dom';
-import { EmptyState, PageContainer, StatCard, Toast, UserAvatar } from '../components/common';
+import { EmptyState, PageContainer, StatCard, Toast, UserAvatar, useToast } from '../components/common';
 import { useApp } from '../context/AppContext';
+import { FriendsSection } from '../features/friends/FriendsSection';
+import { useFriendActions } from '../features/friends/useFriendActions';
 import { ProfileStats } from '../features/profile/ProfileStats';
 import { ProfileDetails } from '../features/profile/ProfileDetails';
 import { formatMonthYear, isUpcoming, participantIds } from '../utils/raclette';
 
 export default function ProfilePage() {
   const { id } = useParams();
-  const { currentUser, getUser, raclettes, getFriendshipStatus, sendFriendRequest } = useApp();
-  const [toast, setToast] = useState<string | null>(null);
+  const { currentUser, getUser, raclettes, getFriendshipStatus } = useApp();
+  const { notify, toastProps } = useToast();
+  const friendActions = useFriendActions(notify);
 
   const user = getUser(id ?? currentUser.id);
 
@@ -38,11 +40,6 @@ export default function ProfilePage() {
     (r) => !isUpcoming(r.date) && [user.id, currentUser.id].every((u) => participantIds(r).includes(u)),
   ).length;
 
-  const handleFriendRequest = async () => {
-    await sendFriendRequest(user.id);
-    setToast(`Demande d'amitié envoyée à ${user.name}.`);
-  };
-
   return (
     <PageContainer>
       <Paper sx={{ p: { xs: 3, md: 4 }, mb: 3 }}>
@@ -55,13 +52,26 @@ export default function ProfilePage() {
             <Typography color="text.secondary">
               {user.city} – membre depuis {formatMonthYear(user.memberSince)}
             </Typography>
+            {status === 'received' && (
+              <Typography sx={{ mt: 1, fontWeight: 600 }}>{user.name} vous a envoyé une demande d'amitié.</Typography>
+            )}
           </Box>
           {status === 'none' && (
-            <Button variant="contained" onClick={handleFriendRequest}>
+            <Button variant="contained" disabled={friendActions.busy} onClick={() => friendActions.send(user)}>
               Envoyer une demande d'amitié
             </Button>
           )}
-          {status === 'pending' && (
+          {status === 'received' && (
+            <Stack direction="row" spacing={1}>
+              <Button variant="contained" disabled={friendActions.busy} onClick={() => friendActions.accept(user)}>
+                Accepter
+              </Button>
+              <Button variant="outlined" disabled={friendActions.busy} onClick={() => friendActions.decline(user)}>
+                Refuser
+              </Button>
+            </Stack>
+          )}
+          {status === 'sent' && (
             <Button variant="outlined" disabled>
               Demande envoyée
             </Button>
@@ -79,9 +89,10 @@ export default function ProfilePage() {
         <StatCard label="Raclettes organisées" value={held} />
         {!isMe && <StatCard label="Raclettes passées ensemble" value={together} />}
       </Box>
-      {(isMe || status === 'friend') && <ProfileDetails key={user.id} user={user} editable={isMe} onSaved={() => setToast('Profil mis à jour.')} />}
+      {isMe && <FriendsSection notify={notify} />}
+      {(isMe || status === 'friend') && <ProfileDetails key={user.id} user={user} editable={isMe} onSaved={() => notify('Profil mis à jour.')} />}
       {isMe && <ProfileStats userId={user.id} />}
-      <Toast message={toast} onClose={() => setToast(null)} />
+      <Toast {...toastProps} />
     </PageContainer>
   );
 }

@@ -1,6 +1,8 @@
-import { AppBar, Box, Button, Toolbar, Typography } from '@mui/material';
+import { AppBar, Badge, Box, Button, Toolbar, Typography } from '@mui/material';
 import { Link as RouterLink, NavLink, Outlet } from 'react-router-dom';
+import LogoutIcon from '@mui/icons-material/Logout';
 import { useApp } from '../../context/AppContext';
+import { useAuth } from '../../context/AuthContext';
 import { UserAvatar } from '../common';
 
 const navSx = {
@@ -9,7 +11,10 @@ const navSx = {
 };
 
 export function AppLayout() {
-  const { currentUser } = useApp();
+  const { currentUser, receivedRequests, pendingInvitations } = useApp();
+  const invitations = pendingInvitations.length;
+  const pending = receivedRequests.length;
+  const { logout } = useAuth();
 
   return (
     <>
@@ -30,11 +35,32 @@ export function AppLayout() {
           >
             Ça fond !
           </Typography>
-          <Button component={NavLink} to="/" end sx={navSx}>
-            Accueil
+          <Button
+            component={NavLink}
+            to="/"
+            end
+            sx={navSx}
+            aria-label={invitations > 0 ? `Accueil, ${invitations} invitation${invitations > 1 ? 's' : ''} en attente` : undefined}
+          >
+            <Badge badgeContent={invitations} color="secondary" sx={{ '& .MuiBadge-badge': { right: -14 } }}>
+              Accueil
+            </Badge>
           </Button>
-          <Button component={NavLink} to="/profil" sx={navSx} startIcon={<UserAvatar name={currentUser.name} size={24} />}>
+          <Button
+            component={NavLink}
+            to="/profil"
+            sx={navSx}
+            aria-label={pending > 0 ? `Profil, ${pending} demande${pending > 1 ? 's' : ''} d'amitié en attente` : undefined}
+            startIcon={
+              <Badge badgeContent={pending} color="secondary" overlap="circular">
+                <UserAvatar name={currentUser.name} size={24} />
+              </Badge>
+            }
+          >
             Profil
+          </Button>
+          <Button onClick={logout} sx={{ color: 'inherit' }} startIcon={<LogoutIcon />}>
+            Déconnexion
           </Button>
         </Toolbar>
       </AppBar>

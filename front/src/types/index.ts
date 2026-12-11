@@ -15,7 +15,11 @@ export interface Raclette {
   date: string; // ISO date (YYYY-MM-DD)
   place: string;
   organizerId: string;
-  guestIds: string[];
+  /**
+   * Invitations envoyées par l'organisateur. Seuls l'organisateur et les invités qui ont accepté
+   * sont des participants (voir `participantIds`).
+   */
+  invitations: RacletteInvitation[];
   /** Ce que chaque participant a mangé, par id d'utilisateur */
   consumptions: Record<string, Consumption>;
   /** Variétés ajoutées par les participants, visibles par tous pour cette raclette */
@@ -35,6 +39,16 @@ export interface Raclette {
   appliances?: Record<string, number>;
 }
 
+export type InvitationStatus = 'pending' | 'accepted' | 'declined';
+
+export interface RacletteInvitation {
+  userId: string;
+  status: InvitationStatus;
+}
+
+/** Champs modifiables d'une raclette. Les invitations passent par leurs propres actions (envoi, réponse). */
+export type RacletteUpdate = Partial<Omit<Raclette, 'id' | 'organizerId' | 'invitations'>>;
+
 export interface Consumption {
   potatoes: number;
   /** Nombre de tranches par variété (clé : id d'une variété par défaut ou ajoutée) */
@@ -44,7 +58,8 @@ export interface Consumption {
 export interface NewRacletteInput {
   date: string;
   place: string;
-  guestIds: string[];
+  /** Personnes à inviter : elles recevront une invitation à accepter ou refuser */
+  inviteeIds: string[];
   /** Ids des variétés par défaut prévues */
   plannedCheeseIds: string[];
   /** Noms de nouvelles variétés, absentes de la liste par défaut (ajoutées à la raclette) */
@@ -63,4 +78,42 @@ export interface Provisions {
   costCents: number;
 }
 
-export type FriendshipStatus = 'self' | 'friend' | 'pending' | 'none';
+/**
+ * Relation entre l'utilisateur connecté et un autre utilisateur :
+ * `sent` = demande envoyée par moi, `received` = demande qu'il/elle m'a envoyée.
+ */
+export type FriendshipStatus = 'self' | 'friend' | 'sent' | 'received' | 'none';
+
+export type FriendRequestStatus = 'pending' | 'accepted';
+
+/** Une relation entre deux utilisateurs (au plus une par paire). Un refus supprime la demande. */
+export interface FriendRequest {
+  id: string;
+  fromId: string;
+  toId: string;
+  status: FriendRequestStatus;
+  createdAt: string; // ISO date
+}
+
+/** Une demande avec l'autre utilisateur concerné, déjà résolu */
+export interface FriendRequestEntry {
+  request: FriendRequest;
+  user: User;
+}
+
+/** Identifiants d'un compte (mock : dans une vraie API, le mot de passe n'est jamais stocké ni renvoyé en clair). */
+export interface AccountCredentials {
+  userId: string;
+  email: string;
+  password: string;
+}
+
+export interface LoginInput {
+  email: string;
+  password: string;
+}
+
+export interface RegisterInput extends LoginInput {
+  name: string;
+  city: string;
+}

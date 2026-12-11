@@ -72,7 +72,7 @@ export function RacletteFormModal({ open, guestOptions, onClose, onSubmit }: Pro
     await onSubmit({
       date,
       place: place.trim(),
-      guestIds: guests.map((g) => g.id),
+      inviteeIds: guests.map((g) => g.id),
       plannedCheeseIds: cheeses.filter((c) => isDefaultCheese(c.id)).map((c) => c.id),
       newCheeseLabels: cheeses.filter((c) => !isDefaultCheese(c.id)).map((c) => c.label),
     });
@@ -116,7 +116,14 @@ export function RacletteFormModal({ open, guestOptions, onClose, onSubmit }: Pro
           getOptionLabel={(u) => u.name}
           isOptionEqualToValue={(a, b) => a.id === b.id}
           noOptionsText="Aucune personne trouvée"
-          renderInput={(params) => <TextField {...params} label="Personnes à inviter" placeholder="Rechercher un nom" />}
+          renderInput={(params) => (
+            <TextField
+              {...params}
+              label="Personnes à inviter"
+              placeholder="Rechercher un nom"
+              helperText="Elles recevront une invitation qu'elles pourront accepter ou refuser."
+            />
+          )}
         />
         <Autocomplete<CheeseType, true, false, true>
           multiple

@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
-import { Autocomplete, Button, Stack, TextField } from '@mui/material';
+import { Autocomplete, Button, Chip, Stack, TextField } from '@mui/material';
 import { AppModal } from '../../components/common';
 import { useApp } from '../../context/AppContext';
 import type { Raclette, User } from '../../types';
-import { isUpcoming } from '../../utils/raclette';
+import { INVITATION_LABELS, invitationOf, isUpcoming } from '../../utils/raclette';
 
 interface Props {
   raclette: Raclette;
@@ -14,16 +14,17 @@ interface Props {
 }
 
 export function EditRacletteModal({ raclette, guestOptions, onClose, onDone }: Props) {
-  const { updateRaclette, removeRaclette } = useApp();
+  const { updateRaclette, setInvitees, removeRaclette } = useApp();
   const [date, setDate] = useState(raclette.date);
   const [place, setPlace] = useState(raclette.place);
-  const [guests, setGuests] = useState(guestOptions.filter((u) => raclette.guestIds.includes(u.id)));
+  const [guests, setGuests] = useState(() => guestOptions.filter((u) => invitationOf(raclette, u.id)));
   const [confirming, setConfirming] = useState(false);
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (!date || !place.trim()) return;
-    await updateRaclette(raclette.id, { date, place: place.trim(), guestIds: guests.map((g) => g.id) });
+    await updateRaclette(raclette.id, { date, place: place.trim() });
+    await setInvitees(raclette.id, guests.map((g) => g.id));
     onDone('Raclette modifiée.');
   };
 
@@ -44,7 +45,21 @@ export function EditRacletteModal({ raclette, guestOptions, onClose, onDone }: P
           value={guests}
           onChange={(_, value) => setGuests(value)}
           getOptionLabel={(u) => u.name}
-          renderInput={(params) => <TextField {...params} label="Personnes invitées" />}
+          renderTags={(value, getTagProps) =>
+            value.map((user, index) => {
+              const { key, ...tagProps } = getTagProps({ index });
+              const status = invitationOf(raclette, user.id)?.status;
+              const label = status ? `${user.name} – ${INVITATION_LABELS[status].toLowerCase()}` : `${user.name} – à inviter`;
+              return <Chip key={key} size="small" label={label} {...tagProps} />;
+            })
+          }
+          renderInput={(params) => (
+            <TextField
+              {...params}
+              label="Personnes invitées"
+              helperText="Les nouvelles personnes reçoivent une invitation. Retirer quelqu'un annule son invitation."
+            />
+          )}
         />
         {isUpcoming(raclette.date) && (
           <Button color="error" variant={confirming ? 'contained' : 'text'} onClick={handleCancel}>

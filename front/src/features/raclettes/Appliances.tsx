@@ -31,7 +31,7 @@ export function Appliances({ raclette, participants }: { raclette: Raclette; par
   };
 
   return (
-    <Box component="section" sx={{ mt: 5 }}>
+    <Box component="section">
       <Box sx={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: 2, mb: 2 }}>
         <Typography variant="h2" component="h2">
           Les appareils
@@ -55,7 +55,6 @@ export function Appliances({ raclette, participants }: { raclette: Raclette; par
           <TableHead>
             <TableRow>
               <TableCell>Personne</TableCell>
-              <TableCell>Marque</TableCell>
               <TableCell align="right">Poêlons</TableCell>
             </TableRow>
           </TableHead>
@@ -63,12 +62,11 @@ export function Appliances({ raclette, participants }: { raclette: Raclette; par
             {rows.map((u) => (
               <TableRow key={u.id}>
                 <TableCell>{u.name}</TableCell>
-                <TableCell>{u.appliance?.brand || '–'}</TableCell>
                 <TableCell align="right">{appliances[u.id]}</TableCell>
               </TableRow>
             ))}
             <TableRow>
-              <TableCell colSpan={2} sx={{ fontWeight: 600 }}>Total</TableCell>
+              <TableCell sx={{ fontWeight: 600 }}>Total</TableCell>
               <TableCell align="right" sx={{ fontWeight: 600 }}>{total}</TableCell>
             </TableRow>
           </TableBody>

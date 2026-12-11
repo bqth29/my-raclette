@@ -1,8 +1,8 @@
-import { Button, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow } from '@mui/material';
+import { Button, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
 import { Link as RouterLink } from 'react-router-dom';
 import { StatusChip } from '../../components/common';
 import type { Raclette } from '../../types';
-import { formatDate, isUpcoming, participantIds } from '../../utils/raclette';
+import { countInvitations, formatDate, isUpcoming, participantIds } from '../../utils/raclette';
 
 interface Props {
   raclettes: Raclette[];
@@ -30,7 +30,14 @@ export function RaclettesTable({ raclettes, currentUserId, onEdit }: Props) {
             <TableRow key={r.id} hover>
               <TableCell sx={{ textTransform: 'capitalize', whiteSpace: 'nowrap' }}>{formatDate(r.date)}</TableCell>
               <TableCell>{r.place}</TableCell>
-              <TableCell align="right">{participantIds(r).length}</TableCell>
+              <TableCell align="right">
+                {participantIds(r).length}
+                {countInvitations(r, 'pending') > 0 && (
+                  <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
+                    + {countInvitations(r, 'pending')} en attente
+                  </Typography>
+                )}
+              </TableCell>
               <TableCell>
                 <StatusChip upcoming={isUpcoming(r.date)} />
               </TableCell>
