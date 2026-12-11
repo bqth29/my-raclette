@@ -64,3 +64,20 @@ export interface Provisions {
 }
 
 export type FriendshipStatus = 'self' | 'friend' | 'pending' | 'none';
+
+/** Identifiants d'un compte (mock : dans une vraie API, le mot de passe n'est jamais stocké ni renvoyé en clair). */
+export interface AccountCredentials {
+  userId: string;
+  email: string;
+  password: string;
+}
+
+export interface LoginInput {
+  email: string;
+  password: string;
+}
+
+export interface RegisterInput extends LoginInput {
+  name: string;
+  city: string;
+}

@@ -9,7 +9,7 @@ import ReactDOM from 'react-dom/client';
 import { CssBaseline, ThemeProvider } from '@mui/material';
 import { BrowserRouter } from 'react-router-dom';
 import App from './App';
-import { AppProvider } from './context/AppContext';
+import { AuthProvider } from './context/AuthContext';
 import { theme } from './theme';
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
@@ -17,9 +17,9 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
     <ThemeProvider theme={theme}>
       <CssBaseline />
       <BrowserRouter>
-        <AppProvider>
+        <AuthProvider>
           <App />
-        </AppProvider>
+        </AuthProvider>
       </BrowserRouter>
     </ThemeProvider>
   </React.StrictMode>,

@@ -1,4 +1,4 @@
-import type { Consumption, Provisions, Raclette, User } from '../types';
+import type { AccountCredentials, Consumption, Provisions, Raclette, User } from '../types';
 
 const eat = (potatoes: number, cheeses: Consumption['cheeses']): Consumption => ({ potatoes, cheeses });
 
@@ -12,8 +12,6 @@ const bring = (p: Partial<Provisions>): Provisions => ({
   ...p,
 });
 
-export const CURRENT_USER_ID = 'u1';
-
 export const users: User[] = [
   { id: 'u1', name: 'Camille Durand', city: 'Lyon', memberSince: '2025-09-01' },
   { id: 'u2', name: 'Julien Moreau', city: 'Grenoble', memberSince: '2025-10-12' },
@@ -21,6 +19,11 @@ export const users: User[] = [
   { id: 'u4', name: 'Thomas Bernard', city: 'Paris', memberSince: '2026-01-20' },
   { id: 'u5', name: 'Léa Petit', city: 'Chambéry', memberSince: '2026-02-14' },
   { id: 'u6', name: 'Hugo Lefèvre', city: 'Lyon', memberSince: '2026-03-08' },
+];
+
+/** Comptes de démonstration (seule Camille peut se connecter par défaut). */
+export const credentials: AccountCredentials[] = [
+  { userId: 'u1', email: 'camille.durand@example.com', password: '12345!' },
 ];
 
 export const raclettes: Raclette[] = [

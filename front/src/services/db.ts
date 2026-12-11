@@ -1,8 +1,9 @@
-import { friendIds, raclettes, sentRequestIds, users } from '../data/mockData';
+import { credentials, friendIds, raclettes, sentRequestIds, users } from '../data/mockData';
 
 /** Base de données en mémoire (remplacée par une vraie API plus tard). */
 export const db = {
   users: structuredClone(users),
+  credentials: structuredClone(credentials),
   raclettes: structuredClone(raclettes),
   friendIds: [...friendIds],
   sentRequestIds: [...sentRequestIds],

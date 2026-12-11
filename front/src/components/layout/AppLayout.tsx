@@ -1,6 +1,8 @@
 import { AppBar, Box, Button, Toolbar, Typography } from '@mui/material';
 import { Link as RouterLink, NavLink, Outlet } from 'react-router-dom';
+import LogoutIcon from '@mui/icons-material/Logout';
 import { useApp } from '../../context/AppContext';
+import { useAuth } from '../../context/AuthContext';
 import { UserAvatar } from '../common';
 
 const navSx = {
@@ -10,6 +12,7 @@ const navSx = {
 
 export function AppLayout() {
   const { currentUser } = useApp();
+  const { logout } = useAuth();
 
   return (
     <>
@@ -35,6 +38,9 @@ export function AppLayout() {
           </Button>
           <Button component={NavLink} to="/profil" sx={navSx} startIcon={<UserAvatar name={currentUser.name} size={24} />}>
             Profil
+          </Button>
+          <Button onClick={logout} sx={{ color: 'inherit' }} startIcon={<LogoutIcon />}>
+            Déconnexion
           </Button>
         </Toolbar>
       </AppBar>

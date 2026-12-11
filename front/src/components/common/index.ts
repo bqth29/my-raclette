@@ -1,6 +1,7 @@
 export * from './AppModal';
 export * from './CounterField';
 export * from './EmptyState';
+export * from './Logo';
 export * from './PageContainer';
 export * from './PageHeader';
 export * from './StatCard';
