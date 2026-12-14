@@ -4,9 +4,10 @@ import { Box, CircularProgress } from '@mui/material';
 import { raclettesService } from '../services/raclettesService';
 import { friendsService } from '../services/friendsService';
 import { usersService } from '../services/usersService';
+import { notificationsService } from '../services/notificationsService';
 import { getFriendshipStatus, otherParty } from '../utils/friends';
 import { invitationOf, isUpcoming } from '../utils/raclette';
-import type { Consumption, FriendRequest, FriendRequestEntry, FriendshipStatus, JoinRequestEntry, NewRacletteInput, Provisions, Raclette, RacletteUpdate, User } from '../types';
+import type { AppNotification, Consumption, FriendRequest, FriendRequestEntry, FriendshipStatus, JoinRequestEntry, NewRacletteInput, Provisions, Raclette, RacletteUpdate, User } from '../types';
 
 interface AppContextValue {
   currentUser: User;
@@ -25,6 +26,12 @@ interface AppContextValue {
   /** Demandes envoyées par l'utilisateur connecté, en attente de réponse */
   sentRequests: FriendRequestEntry[];
   getFriendshipStatus: (userId: string) => FriendshipStatus;
+  /** Notifications de l'utilisateur connecté, les plus récentes d'abord */
+  notifications: AppNotification[];
+  /** Recharge les notifications (celles des autres utilisateurs arrivent en dehors de cette session) */
+  refreshNotifications: () => Promise<void>;
+  markNotificationRead: (notificationId: string) => Promise<void>;
+  markAllNotificationsRead: () => Promise<void>;
   addRaclette: (input: NewRacletteInput) => Promise<Raclette>;
   setConsumption: (racletteId: string, consumption: Consumption) => Promise<void>;
   addCheese: (racletteId: string, label: string) => Promise<void>;
@@ -51,14 +58,21 @@ export function AppProvider({ userId, children }: { userId: string; children: Re
   const [users, setUsers] = useState<User[]>([]);
   const [raclettes, setRaclettes] = useState<Raclette[]>([]);
   const [friendRequests, setFriendRequests] = useState<FriendRequest[]>([]);
+  const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    Promise.all([usersService.getAll(), raclettesService.getAll(), friendsService.getForUser(userId)]).then(
-      ([u, r, f]) => {
+    Promise.all([
+      usersService.getAll(),
+      raclettesService.getAll(),
+      friendsService.getForUser(userId),
+      notificationsService.getForUser(userId),
+    ]).then(
+      ([u, r, f, n]) => {
         setUsers(u);
         setRaclettes(r);
         setFriendRequests(f);
+        setNotifications(n);
         setReady(true);
       },
     );
@@ -98,9 +112,9 @@ export function AppProvider({ userId, children }: { userId: string; children: Re
   }, [userId]);
 
   const updateRaclette = useCallback(async (racletteId: string, patch: RacletteUpdate) => {
-    const updated = await raclettesService.update(racletteId, patch);
+    const updated = await raclettesService.update(userId, racletteId, patch);
     setRaclettes((prev) => prev.map((r) => (r.id === racletteId ? updated : r)));
-  }, []);
+  }, [userId]);
 
   const respondToInvitation = useCallback(
     async (racletteId: string, accept: boolean) => {
@@ -144,6 +158,21 @@ export function AppProvider({ userId, children }: { userId: string; children: Re
     const updated = await usersService.update(userId, patch);
     setUsers((prev) => prev.map((u) => (u.id === updated.id ? updated : u)));
   }, [userId]);
+
+  const refreshNotifications = useCallback(
+    async () => setNotifications(await notificationsService.getForUser(userId)),
+    [userId],
+  );
+
+  const markNotificationRead = useCallback(
+    async (notificationId: string) => setNotifications(await notificationsService.markRead(userId, notificationId)),
+    [userId],
+  );
+
+  const markAllNotificationsRead = useCallback(
+    async () => setNotifications(await notificationsService.markAllRead(userId)),
+    [userId],
+  );
 
   const sendFriendRequest = useCallback(
     async (toUserId: string) => setFriendRequests(await friendsService.send(userId, toUserId)),
@@ -198,6 +227,10 @@ export function AppProvider({ userId, children }: { userId: string; children: Re
       receivedRequests: entries('pending', 'to'),
       sentRequests: entries('pending', 'from'),
       getFriendshipStatus: (id) => getFriendshipStatus(friendRequests, userId, id),
+      notifications,
+      refreshNotifications,
+      markNotificationRead,
+      markAllNotificationsRead,
       addRaclette,
       setConsumption,
       addCheese,
@@ -214,7 +247,7 @@ export function AppProvider({ userId, children }: { userId: string; children: Re
       removeRaclette,
       updateProfile,
     };
-  }, [userId, currentUser, users, raclettes, friendRequests, addRaclette, setConsumption, addCheese, setCheesemonger, setProvisions, sendFriendRequest, acceptFriendRequest, declineFriendRequest, updateRaclette, respondToInvitation, joinViaLink, reviewJoinRequest, setInvitees, removeRaclette, updateProfile]);
+  }, [userId, currentUser, users, raclettes, friendRequests, notifications, refreshNotifications, markNotificationRead, markAllNotificationsRead, addRaclette, setConsumption, addCheese, setCheesemonger, setProvisions, sendFriendRequest, acceptFriendRequest, declineFriendRequest, updateRaclette, respondToInvitation, joinViaLink, reviewJoinRequest, setInvitees, removeRaclette, updateProfile]);
 
   if (!ready || !value) {
     return (

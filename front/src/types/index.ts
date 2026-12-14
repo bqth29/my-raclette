@@ -60,6 +60,24 @@ export interface JoinRequestEntry {
   user: User;
 }
 
+/** Ce qui s'est passé sur une raclette et mérite d'être signalé à ses participants. */
+export type NotificationKind = 'date_changed' | 'place_changed' | 'provisions_updated' | 'appliance_updated';
+
+/** Notification de l'application (nommée ainsi pour ne pas masquer le `Notification` du navigateur). */
+export interface AppNotification {
+  id: string;
+  /** Destinataire */
+  userId: string;
+  racletteId: string;
+  /** Personne à l'origine du changement */
+  actorId: string;
+  kind: NotificationKind;
+  /** Précision : nouvelle date (ISO), nouveau lieu, ou nombre de poêlons (0 = appareil retiré) */
+  detail?: string;
+  createdAt: string; // ISO datetime
+  read: boolean;
+}
+
 /** Champs modifiables d'une raclette. Les invitations passent par leurs propres actions (envoi, réponse). */
 export type RacletteUpdate = Partial<Omit<Raclette, 'id' | 'organizerId' | 'invitations'>>;
 

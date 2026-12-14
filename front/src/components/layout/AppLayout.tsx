@@ -4,6 +4,7 @@ import LogoutIcon from '@mui/icons-material/Logout';
 import { useApp } from '../../context/AppContext';
 import { useAuth } from '../../context/AuthContext';
 import { UserAvatar } from '../common';
+import { NotificationsMenu } from './NotificationsMenu';
 
 const navSx = {
   color: 'inherit',
@@ -60,6 +61,7 @@ export function AppLayout() {
           >
             Profil
           </Button>
+          <NotificationsMenu />
           <Button onClick={logout} sx={{ color: 'inherit' }} startIcon={<LogoutIcon />}>
             Déconnexion
           </Button>

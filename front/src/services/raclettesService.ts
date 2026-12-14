@@ -3,6 +3,7 @@ import type { CheeseType } from '../constants/cheeses';
 import type { Consumption, NewRacletteInput, Provisions, Raclette, RacletteUpdate } from '../types';
 import { cleanText, hasProvisions, invitationOf, isUpcoming, normalizeLabel, participantIds, racletteCheeses } from '../utils/raclette';
 import { db, respond } from './db';
+import { notifyParticipants } from './notificationsService';
 
 /** Crée une variété ajoutée, ou renvoie null si le nom est vide ou déjà présent. */
 const buildCustomCheese = (label: string, existing: readonly CheeseType[], salt = 0): CheeseType | null => {
@@ -56,10 +57,17 @@ export const raclettesService = {
     return respond(raclette);
   },
 
-  update: async (racletteId: string, patch: RacletteUpdate): Promise<Raclette> => {
+  update: async (actorId: string, racletteId: string, patch: RacletteUpdate): Promise<Raclette> => {
     const raclette = db.raclettes.find((r) => r.id === racletteId);
     if (!raclette) throw new Error('Raclette introuvable');
+    const before = { date: raclette.date, place: raclette.place, appliances: JSON.stringify(raclette.appliances ?? {}) };
     Object.assign(raclette, patch);
+    // Les participants sont prévenus de ce qui change leur soirée (pas des photos ni des commentaires).
+    if (patch.date && patch.date !== before.date) notifyParticipants(raclette, actorId, 'date_changed', patch.date);
+    if (patch.place && patch.place !== before.place) notifyParticipants(raclette, actorId, 'place_changed', patch.place);
+    if (patch.appliances && JSON.stringify(patch.appliances) !== before.appliances) {
+      notifyParticipants(raclette, actorId, 'appliance_updated', String(patch.appliances[actorId] ?? 0));
+    }
     return respond(raclette, 60);
   },
 
@@ -117,6 +125,7 @@ export const raclettesService = {
 
   remove: async (racletteId: string): Promise<void> => {
     db.raclettes = db.raclettes.filter((r) => r.id !== racletteId);
+    db.notifications = db.notifications.filter((n) => n.racletteId !== racletteId);
     return respond(undefined, 60);
   },
 
@@ -158,8 +167,10 @@ export const raclettesService = {
       wineBottles: clean(provisions.wineBottles),
       costCents: clean(provisions.costCents),
     };
+    const changed = JSON.stringify(raclette.provisions[userId] ?? null) !== JSON.stringify(hasProvisions(next) ? next : null);
     if (hasProvisions(next)) raclette.provisions[userId] = next;
     else delete raclette.provisions[userId];
+    if (changed) notifyParticipants(raclette, userId, 'provisions_updated');
     // On renvoie les provisions de tous les participants : le tableau est partagé.
     return respond(raclette.provisions, 60);
   },
