@@ -1,7 +1,7 @@
 import { DEFAULT_CHEESES } from '../constants/cheeses';
 import type { CheeseType } from '../constants/cheeses';
 import type { Consumption, NewRacletteInput, Provisions, Raclette, RacletteUpdate } from '../types';
-import { cleanText, hasProvisions, isUpcoming, normalizeLabel, participantIds, racletteCheeses } from '../utils/raclette';
+import { cleanText, hasProvisions, invitationOf, isUpcoming, normalizeLabel, participantIds, racletteCheeses } from '../utils/raclette';
 import { db, respond } from './db';
 
 /** Crée une variété ajoutée, ou renvoie null si le nom est vide ou déjà présent. */
@@ -45,6 +45,7 @@ export const raclettesService = {
       date: input.date,
       place: input.place,
       organizerId,
+      joinToken: crypto.randomUUID().replace(/-/g, ''),
       invitations: validInviteeIds(input.inviteeIds, organizerId).map((userId) => ({ userId, status: 'pending' })),
       consumptions: {},
       provisions: {},
@@ -84,7 +85,33 @@ export const raclettesService = {
     const invitation = raclette.invitations.find((i) => i.userId === actorId);
     if (!invitation || invitation.status !== 'pending') throw new InvitationError("Cette invitation n'est plus en attente.");
     if (!isUpcoming(raclette.date)) throw new InvitationError('Cette raclette a déjà eu lieu.');
-    invitation.status = accept ? 'accepted' : 'declined';
+    // Arrivé par le lien de partage : l'organisateur doit encore valider avant qu'il devienne participant.
+    invitation.status = !accept ? 'declined' : invitation.viaLink ? 'to_validate' : 'accepted';
+    return respond(raclette, 60);
+  },
+
+  /**
+   * Ouverture du lien de partage par `actorId` : la personne est invitée (en attente de réponse).
+   * Sans effet si elle est déjà l'organisateur ou déjà invitée, quelle que soit sa réponse.
+   */
+  joinViaLink: async (actorId: string, token: string): Promise<Raclette> => {
+    const raclette = db.raclettes.find((r) => r.joinToken === token);
+    if (!raclette) throw new InvitationError("Ce lien d'invitation n'est pas valide.");
+    if (raclette.organizerId === actorId || invitationOf(raclette, actorId)) return respond(raclette, 60);
+    if (!isUpcoming(raclette.date)) throw new InvitationError('Cette raclette a déjà eu lieu.');
+    raclette.invitations.push({ userId: actorId, status: 'pending', viaLink: true });
+    return respond(raclette, 60);
+  },
+
+  /** Organisateur : valide (la personne devient participante) ou refuse (la demande disparaît) une venue à valider. */
+  reviewJoinRequest: async (actorId: string, racletteId: string, userId: string, approve: boolean): Promise<Raclette> => {
+    const raclette = db.raclettes.find((r) => r.id === racletteId);
+    if (!raclette) throw new Error('Raclette introuvable');
+    if (raclette.organizerId !== actorId) throw new InvitationError("Seul l'organisateur peut valider une venue.");
+    const invitation = invitationOf(raclette, userId);
+    if (!invitation || invitation.status !== 'to_validate') throw new InvitationError("Cette demande n'est plus à valider.");
+    if (approve) invitation.status = 'accepted';
+    else raclette.invitations = raclette.invitations.filter((i) => i.userId !== userId);
     return respond(raclette, 60);
   },
 

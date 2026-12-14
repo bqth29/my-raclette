@@ -3,6 +3,7 @@ import { Button, Paper, Typography } from '@mui/material';
 import { EmptyState, PageContainer, PageHeader, Toast, useToast } from '../components/common';
 import { useApp } from '../context/AppContext';
 import { InvitationsSection } from '../features/raclettes/InvitationsSection';
+import { JoinRequestsSection } from '../features/raclettes/JoinRequestsSection';
 import { RacletteFormModal } from '../features/raclettes/RacletteFormModal';
 import { RaclettesTable } from '../features/raclettes/RaclettesTable';
 import { EditRacletteModal } from '../features/raclettes/EditRacletteModal';
@@ -41,6 +42,7 @@ export default function HomePage() {
       />
 
       <InvitationsSection notify={notify} />
+      <JoinRequestsSection notify={notify} />
 
       <Typography variant="h2" component="h2" sx={{ mb: 2 }}>
         Mes raclettes

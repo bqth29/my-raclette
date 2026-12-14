@@ -4,6 +4,7 @@ import { Autocomplete, Button, Chip, Stack, TextField } from '@mui/material';
 import { AppModal } from '../../components/common';
 import { useApp } from '../../context/AppContext';
 import type { Raclette, User } from '../../types';
+import { InviteLink } from './InviteLink';
 import { INVITATION_LABELS, invitationOf, isUpcoming } from '../../utils/raclette';
 
 interface Props {
@@ -61,6 +62,7 @@ export function EditRacletteModal({ raclette, guestOptions, onClose, onDone }: P
             />
           )}
         />
+        {isUpcoming(raclette.date) && <InviteLink raclette={raclette} variant="field" />}
         {isUpcoming(raclette.date) && (
           <Button color="error" variant={confirming ? 'contained' : 'text'} onClick={handleCancel}>
             {confirming ? 'Confirmer l’annulation (définitive)' : 'Annuler la raclette'}

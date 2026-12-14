@@ -16,10 +16,12 @@ export interface Raclette {
   place: string;
   organizerId: string;
   /**
-   * Invitations envoyées par l'organisateur. Seuls l'organisateur et les invités qui ont accepté
-   * sont des participants (voir `participantIds`).
+   * Invitations envoyées par l'organisateur ou créées par le lien de partage. Seuls l'organisateur
+   * et les invités acceptés sont des participants (voir `participantIds`).
    */
   invitations: RacletteInvitation[];
+  /** Jeton unique du lien de partage (`/rejoindre/<jeton>`), réservé à l'organisateur */
+  joinToken: string;
   /** Ce que chaque participant a mangé, par id d'utilisateur */
   consumptions: Record<string, Consumption>;
   /** Variétés ajoutées par les participants, visibles par tous pour cette raclette */
@@ -39,11 +41,23 @@ export interface Raclette {
   appliances?: Record<string, number>;
 }
 
-export type InvitationStatus = 'pending' | 'accepted' | 'declined';
+/**
+ * `pending` : invité, n'a pas encore répondu. `to_validate` : a accepté en arrivant par le lien de partage,
+ * l'organisateur doit encore valider sa venue. `accepted` : participant. `declined` : a refusé.
+ */
+export type InvitationStatus = 'pending' | 'to_validate' | 'accepted' | 'declined';
 
 export interface RacletteInvitation {
   userId: string;
   status: InvitationStatus;
+  /** Invitation créée par le lien de partage : accepter la place en `to_validate` au lieu de `accepted` */
+  viaLink?: boolean;
+}
+
+/** Demande de participation à valider par l'organisateur */
+export interface JoinRequestEntry {
+  raclette: Raclette;
+  user: User;
 }
 
 /** Champs modifiables d'une raclette. Les invitations passent par leurs propres actions (envoi, réponse). */

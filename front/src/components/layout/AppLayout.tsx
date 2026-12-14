@@ -11,8 +11,9 @@ const navSx = {
 };
 
 export function AppLayout() {
-  const { currentUser, receivedRequests, pendingInvitations } = useApp();
-  const invitations = pendingInvitations.length;
+  const { currentUser, receivedRequests, pendingInvitations, pendingJoinRequests } = useApp();
+  // Invitations à accepter + venues à valider (en tant qu'organisateur)
+  const invitations = pendingInvitations.length + pendingJoinRequests.length;
   const pending = receivedRequests.length;
   const { logout } = useAuth();
 
@@ -40,7 +41,7 @@ export function AppLayout() {
             to="/"
             end
             sx={navSx}
-            aria-label={invitations > 0 ? `Accueil, ${invitations} invitation${invitations > 1 ? 's' : ''} en attente` : undefined}
+            aria-label={invitations > 0 ? `Accueil, ${invitations} demande${invitations > 1 ? 's' : ''} en attente de réponse` : undefined}
           >
             <Badge badgeContent={invitations} color="secondary" sx={{ '& .MuiBadge-badge': { right: -14 } }}>
               Accueil

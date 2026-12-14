@@ -31,6 +31,7 @@ export const credentials: AccountCredentials[] = [
 export const raclettes: Raclette[] = [
   {
     id: 'r1',
+    joinToken: 'dab00a8e9d9561beb5f485ea',
     date: '2026-09-12',
     place: 'Chez Camille, Lyon',
     cheesemonger: 'La Fromagerie des Brotteaux, Lyon',
@@ -50,6 +51,7 @@ export const raclettes: Raclette[] = [
   },
   {
     id: 'r2',
+    joinToken: 'b09b28f736390495448b070f',
     date: '2026-11-14',
     place: 'Chalet des Aravis',
     cheesemonger: 'Fromagerie Les Aravis, La Clusaz',
@@ -67,6 +69,7 @@ export const raclettes: Raclette[] = [
   },
   {
     id: 'r3',
+    joinToken: 'df03a38d3133374d5c7b81d8',
     date: '2026-12-20',
     place: 'Bureau – open space (raclette de Noël)',
     organizerId: 'u1',
@@ -82,6 +85,7 @@ export const raclettes: Raclette[] = [
   },
   {
     id: 'r4',
+    joinToken: 'a8a0994dbde33f5a8a791323',
     date: '2027-01-10',
     place: 'Chez Julien, Grenoble',
     organizerId: 'u2',
@@ -96,6 +100,7 @@ export const raclettes: Raclette[] = [
   },
   {
     id: 'r5',
+    joinToken: '3425c3b5b0c40b2473cfe037',
     date: '2026-10-03',
     place: 'Chez Léa, Chambéry',
     organizerId: 'u5',
@@ -111,6 +116,7 @@ export const raclettes: Raclette[] = [
   },
   {
     id: 'r6',
+    joinToken: 'ef54115ad4354e185cf302ba',
     date: '2027-02-06',
     place: 'Chez Thomas, Paris',
     organizerId: 'u4',

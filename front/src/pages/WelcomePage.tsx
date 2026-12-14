@@ -1,8 +1,13 @@
-import { Box, Stack, Typography } from '@mui/material';
+import { Alert, Box, Stack, Typography } from '@mui/material';
+import { useLocation } from 'react-router-dom';
 import { Logo } from '../components/common';
 import { AuthCard } from '../features/auth/AuthCard';
+import { JOIN_PATH } from '../utils/raclette';
 
 export default function WelcomePage() {
+  const from = (useLocation().state as { from?: string } | null)?.from;
+  const comesFromInvitation = !!from?.startsWith(`${JOIN_PATH}/`);
+
   return (
     <Box component="main" sx={{ minHeight: '100vh', display: 'grid', placeItems: 'center', p: 3 }}>
       <Stack spacing={4} alignItems="center" sx={{ width: '100%' }}>
@@ -13,6 +18,12 @@ export default function WelcomePage() {
           </Typography>
           <Typography color="text.secondary">Le carnet de vos raclettes</Typography>
         </Stack>
+        {comesFromInvitation && (
+          <Alert severity="info" sx={{ width: '100%', maxWidth: 440 }}>
+            Vous êtes invité(e) à une raclette ! Connectez-vous, ou créez un compte si vous n'en avez pas encore, pour
+            répondre à l'invitation.
+          </Alert>
+        )}
         <AuthCard />
       </Stack>
     </Box>

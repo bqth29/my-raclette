@@ -6,7 +6,7 @@ import { friendsService } from '../services/friendsService';
 import { usersService } from '../services/usersService';
 import { getFriendshipStatus, otherParty } from '../utils/friends';
 import { invitationOf, isUpcoming } from '../utils/raclette';
-import type { Consumption, FriendRequest, FriendRequestEntry, FriendshipStatus, NewRacletteInput, Provisions, Raclette, RacletteUpdate, User } from '../types';
+import type { Consumption, FriendRequest, FriendRequestEntry, FriendshipStatus, JoinRequestEntry, NewRacletteInput, Provisions, Raclette, RacletteUpdate, User } from '../types';
 
 interface AppContextValue {
   currentUser: User;
@@ -14,6 +14,8 @@ interface AppContextValue {
   raclettes: Raclette[];
   /** Raclettes à venir auxquelles l'utilisateur connecté est invité et n'a pas encore répondu */
   pendingInvitations: Raclette[];
+  /** Personnes arrivées par le lien de partage d'une de mes raclettes à venir, que je dois valider */
+  pendingJoinRequests: JoinRequestEntry[];
   getUser: (id: string) => User | undefined;
   getRaclette: (id: string) => Raclette | undefined;
   /** Amis de l'utilisateur connecté, par ordre alphabétique */
@@ -33,6 +35,10 @@ interface AppContextValue {
   declineFriendRequest: (fromUserId: string) => Promise<void>;
   updateRaclette: (racletteId: string, patch: RacletteUpdate) => Promise<void>;
   respondToInvitation: (racletteId: string, accept: boolean) => Promise<void>;
+  /** Ouverture d'un lien de partage : invite l'utilisateur connecté et renvoie la raclette */
+  joinViaLink: (token: string) => Promise<Raclette>;
+  /** Organisateur : valide ou refuse la venue d'une personne arrivée par le lien */
+  reviewJoinRequest: (racletteId: string, userId: string, approve: boolean) => Promise<void>;
   /** Organisateur : remplace la liste des invités (les nouveaux reçoivent une invitation) */
   setInvitees: (racletteId: string, userIds: string[]) => Promise<void>;
   removeRaclette: (racletteId: string) => Promise<void>;
@@ -104,6 +110,23 @@ export function AppProvider({ userId, children }: { userId: string; children: Re
     [userId],
   );
 
+  const joinViaLink = useCallback(
+    async (token: string) => {
+      const updated = await raclettesService.joinViaLink(userId, token);
+      setRaclettes((prev) => (prev.some((r) => r.id === updated.id) ? prev.map((r) => (r.id === updated.id ? updated : r)) : [...prev, updated]));
+      return updated;
+    },
+    [userId],
+  );
+
+  const reviewJoinRequest = useCallback(
+    async (racletteId: string, requesterId: string, approve: boolean) => {
+      const updated = await raclettesService.reviewJoinRequest(userId, racletteId, requesterId, approve);
+      setRaclettes((prev) => prev.map((r) => (r.id === racletteId ? updated : r)));
+    },
+    [userId],
+  );
+
   const setInvitees = useCallback(
     async (racletteId: string, userIds: string[]) => {
       const updated = await raclettesService.setInvitees(userId, racletteId, userIds);
@@ -156,6 +179,17 @@ export function AppProvider({ userId, children }: { userId: string; children: Re
       pendingInvitations: raclettes
         .filter((r) => isUpcoming(r.date) && invitationOf(r, userId)?.status === 'pending')
         .sort((a, b) => a.date.localeCompare(b.date)),
+      pendingJoinRequests: raclettes
+        .filter((r) => r.organizerId === userId && isUpcoming(r.date))
+        .sort((a, b) => a.date.localeCompare(b.date))
+        .flatMap((raclette) =>
+          raclette.invitations
+            .filter((i) => i.status === 'to_validate')
+            .flatMap((i) => {
+              const user = users.find((u) => u.id === i.userId);
+              return user ? [{ raclette, user }] : [];
+            }),
+        ),
       getUser: (id) => users.find((u) => u.id === id),
       getRaclette: (id) => raclettes.find((r) => r.id === id),
       friends: entries('accepted')
@@ -174,11 +208,13 @@ export function AppProvider({ userId, children }: { userId: string; children: Re
       declineFriendRequest,
       updateRaclette,
       respondToInvitation,
+      joinViaLink,
+      reviewJoinRequest,
       setInvitees,
       removeRaclette,
       updateProfile,
     };
-  }, [userId, currentUser, users, raclettes, friendRequests, addRaclette, setConsumption, addCheese, setCheesemonger, setProvisions, sendFriendRequest, acceptFriendRequest, declineFriendRequest, updateRaclette, respondToInvitation, setInvitees, removeRaclette, updateProfile]);
+  }, [userId, currentUser, users, raclettes, friendRequests, addRaclette, setConsumption, addCheese, setCheesemonger, setProvisions, sendFriendRequest, acceptFriendRequest, declineFriendRequest, updateRaclette, respondToInvitation, joinViaLink, reviewJoinRequest, setInvitees, removeRaclette, updateProfile]);
 
   if (!ready || !value) {
     return (
