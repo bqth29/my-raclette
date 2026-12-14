@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 
 interface Props {
   title: string;
-  subtitle?: string;
+  subtitle?: ReactNode;
   /** Contenu aligné à droite (ex. bouton d'action) */
   action?: ReactNode;
 }
@@ -25,7 +25,7 @@ export function PageHeader({ title, subtitle, action }: Props) {
           {title}
         </Typography>
         {subtitle && (
-          <Typography color="text.secondary" sx={{ mt: 1, maxWidth: 60 + 'ch' }}>
+          <Typography component="div" color="text.secondary" sx={{ mt: 1, maxWidth: 60 + 'ch' }}>
             {subtitle}
           </Typography>
         )}

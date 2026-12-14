@@ -31,6 +31,21 @@ export const participantIds = (r: Raclette) => [
   ...r.invitations.filter((i) => i.status === 'accepted').map((i) => i.userId),
 ];
 
+/** Itinéraire vers une adresse : s'ouvre dans Google Maps (ou l'application de cartes du téléphone). */
+export const mapsDirectionsUrl = (address: string) =>
+  `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(address)}`;
+
+/** Chemin (sans origine) du lien de partage : `/rejoindre/<jeton>`. */
+export const JOIN_PATH = '/rejoindre';
+
+export const inviteUrl = (r: Raclette) => `${window.location.origin}${JOIN_PATH}/${r.joinToken}`;
+
+/** Lien WhatsApp (application ou WhatsApp Web) avec un message prêt à envoyer. */
+export const whatsappShareUrl = (r: Raclette) =>
+  `https://wa.me/?text=${encodeURIComponent(
+    `Rejoins-nous pour une raclette ! ${r.place}, ${formatDate(r.date)}.\nVoici le lien d'invitation : ${inviteUrl(r)}`,
+  )}`;
+
 export const invitationOf = (r: Raclette, userId: string): RacletteInvitation | undefined =>
   r.invitations.find((i) => i.userId === userId);
 
@@ -39,13 +54,14 @@ export const countInvitations = (r: Raclette, status: InvitationStatus) =>
 
 export const INVITATION_LABELS: Record<InvitationStatus, string> = {
   pending: 'En attente',
+  to_validate: 'A valider',
   accepted: 'A accepté',
   declined: 'A refusé',
 };
 
-const INVITATION_ORDER: Record<InvitationStatus, number> = { accepted: 0, pending: 1, declined: 2 };
+const INVITATION_ORDER: Record<InvitationStatus, number> = { accepted: 0, to_validate: 1, pending: 2, declined: 3 };
 
-/** Invitations triées : acceptées, puis en attente, puis refusées. */
+/** Invitations triées : acceptées, à valider, en attente, puis refusées. */
 export const sortedInvitations = (r: Raclette) =>
   [...r.invitations].sort((a, b) => INVITATION_ORDER[a.status] - INVITATION_ORDER[b.status]);
 

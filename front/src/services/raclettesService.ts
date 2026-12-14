@@ -1,8 +1,9 @@
 import { DEFAULT_CHEESES } from '../constants/cheeses';
 import type { CheeseType } from '../constants/cheeses';
 import type { Consumption, NewRacletteInput, Provisions, Raclette, RacletteUpdate } from '../types';
-import { cleanText, hasProvisions, isUpcoming, normalizeLabel, participantIds, racletteCheeses } from '../utils/raclette';
+import { cleanText, hasProvisions, invitationOf, isUpcoming, normalizeLabel, participantIds, racletteCheeses } from '../utils/raclette';
 import { db, respond } from './db';
+import { notifyParticipants } from './notificationsService';
 
 /** Crée une variété ajoutée, ou renvoie null si le nom est vide ou déjà présent. */
 const buildCustomCheese = (label: string, existing: readonly CheeseType[], salt = 0): CheeseType | null => {
@@ -44,7 +45,9 @@ export const raclettesService = {
       id: `r${Date.now()}`,
       date: input.date,
       place: input.place,
+      ...(cleanText(input.address ?? '') ? { address: cleanText(input.address ?? '') } : {}),
       organizerId,
+      joinToken: crypto.randomUUID().replace(/-/g, ''),
       invitations: validInviteeIds(input.inviteeIds, organizerId).map((userId) => ({ userId, status: 'pending' })),
       consumptions: {},
       provisions: {},
@@ -55,10 +58,25 @@ export const raclettesService = {
     return respond(raclette);
   },
 
-  update: async (racletteId: string, patch: RacletteUpdate): Promise<Raclette> => {
+  update: async (actorId: string, racletteId: string, patch: RacletteUpdate): Promise<Raclette> => {
     const raclette = db.raclettes.find((r) => r.id === racletteId);
     if (!raclette) throw new Error('Raclette introuvable');
+    const before = { date: raclette.date, place: raclette.place, address: raclette.address ?? '', appliances: JSON.stringify(raclette.appliances ?? {}) };
     Object.assign(raclette, patch);
+    if ('address' in patch) {
+      const address = cleanText(patch.address ?? '');
+      if (address) raclette.address = address;
+      else delete raclette.address;
+    }
+    // Les participants sont prévenus de ce qui change leur soirée (pas des photos ni des commentaires).
+    if (patch.date && patch.date !== before.date) notifyParticipants(raclette, actorId, 'date_changed', patch.date);
+    if (patch.place && patch.place !== before.place) notifyParticipants(raclette, actorId, 'place_changed', patch.place);
+    if ('address' in patch && (raclette.address ?? '') !== before.address) {
+      notifyParticipants(raclette, actorId, 'address_changed', raclette.address ?? '');
+    }
+    if (patch.appliances && JSON.stringify(patch.appliances) !== before.appliances) {
+      notifyParticipants(raclette, actorId, 'appliance_updated', String(patch.appliances[actorId] ?? 0));
+    }
     return respond(raclette, 60);
   },
 
@@ -84,12 +102,39 @@ export const raclettesService = {
     const invitation = raclette.invitations.find((i) => i.userId === actorId);
     if (!invitation || invitation.status !== 'pending') throw new InvitationError("Cette invitation n'est plus en attente.");
     if (!isUpcoming(raclette.date)) throw new InvitationError('Cette raclette a déjà eu lieu.');
-    invitation.status = accept ? 'accepted' : 'declined';
+    // Arrivé par le lien de partage : l'organisateur doit encore valider avant qu'il devienne participant.
+    invitation.status = !accept ? 'declined' : invitation.viaLink ? 'to_validate' : 'accepted';
+    return respond(raclette, 60);
+  },
+
+  /**
+   * Ouverture du lien de partage par `actorId` : la personne est invitée (en attente de réponse).
+   * Sans effet si elle est déjà l'organisateur ou déjà invitée, quelle que soit sa réponse.
+   */
+  joinViaLink: async (actorId: string, token: string): Promise<Raclette> => {
+    const raclette = db.raclettes.find((r) => r.joinToken === token);
+    if (!raclette) throw new InvitationError("Ce lien d'invitation n'est pas valide.");
+    if (raclette.organizerId === actorId || invitationOf(raclette, actorId)) return respond(raclette, 60);
+    if (!isUpcoming(raclette.date)) throw new InvitationError('Cette raclette a déjà eu lieu.');
+    raclette.invitations.push({ userId: actorId, status: 'pending', viaLink: true });
+    return respond(raclette, 60);
+  },
+
+  /** Organisateur : valide (la personne devient participante) ou refuse (la demande disparaît) une venue à valider. */
+  reviewJoinRequest: async (actorId: string, racletteId: string, userId: string, approve: boolean): Promise<Raclette> => {
+    const raclette = db.raclettes.find((r) => r.id === racletteId);
+    if (!raclette) throw new Error('Raclette introuvable');
+    if (raclette.organizerId !== actorId) throw new InvitationError("Seul l'organisateur peut valider une venue.");
+    const invitation = invitationOf(raclette, userId);
+    if (!invitation || invitation.status !== 'to_validate') throw new InvitationError("Cette demande n'est plus à valider.");
+    if (approve) invitation.status = 'accepted';
+    else raclette.invitations = raclette.invitations.filter((i) => i.userId !== userId);
     return respond(raclette, 60);
   },
 
   remove: async (racletteId: string): Promise<void> => {
     db.raclettes = db.raclettes.filter((r) => r.id !== racletteId);
+    db.notifications = db.notifications.filter((n) => n.racletteId !== racletteId);
     return respond(undefined, 60);
   },
 
@@ -131,8 +176,10 @@ export const raclettesService = {
       wineBottles: clean(provisions.wineBottles),
       costCents: clean(provisions.costCents),
     };
+    const changed = JSON.stringify(raclette.provisions[userId] ?? null) !== JSON.stringify(hasProvisions(next) ? next : null);
     if (hasProvisions(next)) raclette.provisions[userId] = next;
     else delete raclette.provisions[userId];
+    if (changed) notifyParticipants(raclette, userId, 'provisions_updated');
     // On renvoie les provisions de tous les participants : le tableau est partagé.
     return respond(raclette.provisions, 60);
   },

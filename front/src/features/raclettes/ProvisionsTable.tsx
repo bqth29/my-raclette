@@ -47,7 +47,7 @@ interface Props {
 }
 
 export function ProvisionsTable({ participants, provisions, cheeses }: Props) {
-  if (participants.every((u) => !hasProvisions(provisions[u.id]) && !u.constraints)) {
+  if (participants.every((u) => !hasProvisions(provisions[u.id]) && !u.diets?.length)) {
     return (
       <Paper>
         <EmptyState
@@ -82,9 +82,9 @@ export function ProvisionsTable({ participants, provisions, cheeses }: Props) {
                   <UserAvatar name={user.name} size={28} />
                   <Box>
                     {user.name}
-                    {user.constraints && (
+                    {!!user.diets?.length && (
                       <Typography variant="body2" color="error">
-                        ⚠️ {user.constraints}
+                        ⚠️ {user.diets?.join(', ')}
                       </Typography>
                     )}
                   </Box>

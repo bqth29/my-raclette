@@ -1,11 +1,18 @@
 import { useState } from 'react';
-import { Alert, Box, Button, Chip, List, ListItem, ListItemAvatar, ListItemButton, ListItemText, Paper, Stack, Typography } from '@mui/material';
-import { Link as RouterLink, useParams } from 'react-router-dom';
+import { Alert, Box, Button, Chip, Link, List, ListItem, ListItemAvatar, ListItemButton, ListItemText, Paper, Stack, Typography } from '@mui/material';
+import CalendarMonthOutlinedIcon from '@mui/icons-material/CalendarMonthOutlined';
+import LocationOnOutlinedIcon from '@mui/icons-material/LocationOnOutlined';
+import OpenInNewIcon from '@mui/icons-material/OpenInNew';
+import { Link as RouterLink, useLocation, useParams } from 'react-router-dom';
 import { EmptyState, PageContainer, PageHeader, StatusChip, Toast, UserAvatar, useToast } from '../components/common';
 import { useApp } from '../context/AppContext';
+import { EstimateQuantitiesModal } from '../features/raclettes/EstimateQuantitiesModal';
 import { CheesemongerCard } from '../features/raclettes/CheesemongerCard';
 import { InvitationChip } from '../features/raclettes/InvitationChip';
+import { InvitationModal } from '../features/raclettes/InvitationModal';
+import { InviteLink } from '../features/raclettes/InviteLink';
 import { useInvitationActions } from '../features/raclettes/useInvitationActions';
+import { useJoinRequestActions } from '../features/raclettes/useJoinRequestActions';
 import { ConsumptionTracker } from '../features/raclettes/ConsumptionTracker';
 import { ProvisionsFormModal } from '../features/raclettes/ProvisionsFormModal';
 import { ProvisionsTable } from '../features/raclettes/ProvisionsTable';
@@ -19,6 +26,7 @@ import {
   formatDate,
   invitationOf,
   isUpcoming,
+  mapsDirectionsUrl,
   participantIds,
   pluralize,
   racletteCheeses,
@@ -32,8 +40,12 @@ export default function RaclettePage() {
   const { currentUser, getRaclette, getUser, setConsumption, addCheese, setCheesemonger, setProvisions } = useApp();
   const { notify, toastProps } = useToast();
   const invitationActions = useInvitationActions(notify);
+  const joinRequestActions = useJoinRequestActions(notify);
+  const location = useLocation();
+  const [invitationModalDismissed, setInvitationModalDismissed] = useState(false);
   const [provisionsOpen, setProvisionsOpen] = useState(false);
   const [settlementOpen, setSettlementOpen] = useState(false);
+  const [estimateOpen, setEstimateOpen] = useState(false);
   const raclette = getRaclette(id);
 
   if (!raclette) {
@@ -83,7 +95,39 @@ export default function RaclettePage() {
       <Button component={RouterLink} to="/" color="inherit" sx={{ mb: 2 }}>
         ← Mes raclettes
       </Button>
-      <PageHeader title={raclette.place} subtitle={formatDate(raclette.date)} action={<StatusChip upcoming={upcoming} />} />
+      <PageHeader
+        title={raclette.place}
+        subtitle={
+          <Stack spacing={0.5}>
+            <Stack direction="row" spacing={1} alignItems="center">
+              <CalendarMonthOutlinedIcon fontSize="small" aria-hidden />
+              <span>{formatDate(raclette.date)}</span>
+            </Stack>
+            {raclette.address && (
+              <Stack direction="row" spacing={1} alignItems="center">
+                <LocationOnOutlinedIcon fontSize="small" aria-hidden />
+                <Link
+                  href={mapsDirectionsUrl(raclette.address)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  underline="hover"
+                  title="Ouvrir l'itinéraire dans une application de cartes"
+                  sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.5 }}
+                >
+                  {raclette.address}
+                  <OpenInNewIcon sx={{ fontSize: 14 }} titleAccess="(s'ouvre dans un nouvel onglet)" />
+                </Link>
+              </Stack>
+            )}
+          </Stack>
+        }
+        action={
+          <Stack direction="row" spacing={1.5} alignItems="center" flexWrap="wrap" useFlexGap>
+            {isOrganizer && upcoming && <InviteLink raclette={raclette} />}
+            <StatusChip upcoming={upcoming} />
+          </Stack>
+        }
+      />
 
       {myInvitation?.status === 'pending' && upcoming && (
         <Alert
@@ -101,6 +145,11 @@ export default function RaclettePage() {
           }
         >
           {organizer ? `${organizer.name} vous invite à cette raclette.` : 'Vous êtes invité(e) à cette raclette.'} Venez-vous ?
+        </Alert>
+      )}
+      {myInvitation?.status === 'to_validate' && (
+        <Alert severity="info" sx={{ mb: 3 }}>
+          Votre demande a bien été envoyée : {organizer ? organizer.name : "l'organisateur"} doit encore valider votre venue.
         </Alert>
       )}
       {myInvitation?.status === 'declined' && (
@@ -130,14 +179,24 @@ export default function RaclettePage() {
                       : null;
                   const secondary = [uid === raclette.organizerId ? 'Organisateur' : null, eaten].filter(Boolean).join(' – ');
                   return (
-                    <ListItem key={uid} disablePadding>
-                      <ListItemButton component={RouterLink} to={`/profil/${uid}`}>
+                    <ListItem key={uid} disablePadding sx={{ flexWrap: 'wrap', columnGap: 1 }}>
+                      <ListItemButton component={RouterLink} to={`/profil/${uid}`} sx={{ flex: '1 1 220px' }}>
                         <ListItemAvatar>
                           <UserAvatar name={user.name} />
                         </ListItemAvatar>
                         <ListItemText primary={user.name} secondary={secondary || undefined} />
                         {status && <InvitationChip status={status} />}
                       </ListItemButton>
+                      {isOrganizer && upcoming && status === 'to_validate' && (
+                        <Stack direction="row" spacing={1} sx={{ pl: 2, pb: 1 }}>
+                          <Button variant="contained" size="small" disabled={joinRequestActions.busy} onClick={() => joinRequestActions.approve({ raclette, user })}>
+                            Valider
+                          </Button>
+                          <Button variant="outlined" size="small" disabled={joinRequestActions.busy} onClick={() => joinRequestActions.refuse({ raclette, user })}>
+                            Refuser
+                          </Button>
+                        </Stack>
+                      )}
                     </ListItem>
                   );
                 },
@@ -169,11 +228,14 @@ export default function RaclettePage() {
             Qui amène quoi ?
           </Typography>
           <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
-            {isOrganizer && (
+            {isParticipant && (
               <Button variant="outlined" onClick={() => setSettlementOpen(true)}>
                 Remboursements
               </Button>
             )}
+            <Button variant="outlined" onClick={() => setEstimateOpen(true)}>
+              Estimer les quantités
+            </Button>
             {isParticipant && (
               <Button variant="contained" onClick={() => setProvisionsOpen(true)}>
                 Ajouter des provisions
@@ -207,7 +269,7 @@ export default function RaclettePage() {
           onAddCheese={handleAddCheese}
         />
       )}
-      {isOrganizer && (
+      {isParticipant && (
         <SettlementModal
           open={settlementOpen}
           participants={participants}
@@ -215,6 +277,27 @@ export default function RaclettePage() {
           onClose={() => setSettlementOpen(false)}
         />
       )}
+      <EstimateQuantitiesModal
+        open={estimateOpen}
+        participants={participants}
+        provisions={raclette.provisions}
+        onClose={() => setEstimateOpen(false)}
+      />
+      <InvitationModal
+        open={
+          !invitationModalDismissed &&
+          upcoming &&
+          myInvitation?.status === 'pending' &&
+          !!(location.state as { invitationLink?: boolean } | null)?.invitationLink
+        }
+        raclette={raclette}
+        organizerName={organizer?.name}
+        needsApproval={!!myInvitation?.viaLink}
+        busy={invitationActions.busy}
+        onAccept={() => invitationActions.accept(raclette)}
+        onDecline={() => invitationActions.decline(raclette)}
+        onClose={() => setInvitationModalDismissed(true)}
+      />
       <Toast {...toastProps} />
     </PageContainer>
   );

@@ -1,12 +1,16 @@
 import type { CheeseType } from '../constants/cheeses';
 
+import type { StomachSize } from '../constants/stomach';
+
 export interface User {
   id: string;
   name: string;
   city: string;
   memberSince: string; // ISO date
-  preferences?: string;
-  constraints?: string;
+  /** Préférences et contraintes alimentaires (régimes prédéfinis ou saisis librement) */
+  diets?: string[];
+  /** Appétit à table, de XS à XL */
+  stomachSize?: StomachSize;
   appliance?: { brand: string; pans: number };
 }
 
@@ -14,12 +18,16 @@ export interface Raclette {
   id: string;
   date: string; // ISO date (YYYY-MM-DD)
   place: string;
+  /** Adresse postale (facultative), ouvrable dans une application de cartes */
+  address?: string;
   organizerId: string;
   /**
-   * Invitations envoyées par l'organisateur. Seuls l'organisateur et les invités qui ont accepté
-   * sont des participants (voir `participantIds`).
+   * Invitations envoyées par l'organisateur ou créées par le lien de partage. Seuls l'organisateur
+   * et les invités acceptés sont des participants (voir `participantIds`).
    */
   invitations: RacletteInvitation[];
+  /** Jeton unique du lien de partage (`/rejoindre/<jeton>`), réservé à l'organisateur */
+  joinToken: string;
   /** Ce que chaque participant a mangé, par id d'utilisateur */
   consumptions: Record<string, Consumption>;
   /** Variétés ajoutées par les participants, visibles par tous pour cette raclette */
@@ -39,11 +47,41 @@ export interface Raclette {
   appliances?: Record<string, number>;
 }
 
-export type InvitationStatus = 'pending' | 'accepted' | 'declined';
+/**
+ * `pending` : invité, n'a pas encore répondu. `to_validate` : a accepté en arrivant par le lien de partage,
+ * l'organisateur doit encore valider sa venue. `accepted` : participant. `declined` : a refusé.
+ */
+export type InvitationStatus = 'pending' | 'to_validate' | 'accepted' | 'declined';
 
 export interface RacletteInvitation {
   userId: string;
   status: InvitationStatus;
+  /** Invitation créée par le lien de partage : accepter la place en `to_validate` au lieu de `accepted` */
+  viaLink?: boolean;
+}
+
+/** Demande de participation à valider par l'organisateur */
+export interface JoinRequestEntry {
+  raclette: Raclette;
+  user: User;
+}
+
+/** Ce qui s'est passé sur une raclette et mérite d'être signalé à ses participants. */
+export type NotificationKind = 'date_changed' | 'place_changed' | 'address_changed' | 'provisions_updated' | 'appliance_updated';
+
+/** Notification de l'application (nommée ainsi pour ne pas masquer le `Notification` du navigateur). */
+export interface AppNotification {
+  id: string;
+  /** Destinataire */
+  userId: string;
+  racletteId: string;
+  /** Personne à l'origine du changement */
+  actorId: string;
+  kind: NotificationKind;
+  /** Précision : nouvelle date (ISO), nouveau lieu, ou nombre de poêlons (0 = appareil retiré) */
+  detail?: string;
+  createdAt: string; // ISO datetime
+  read: boolean;
 }
 
 /** Champs modifiables d'une raclette. Les invitations passent par leurs propres actions (envoi, réponse). */
@@ -58,6 +96,7 @@ export interface Consumption {
 export interface NewRacletteInput {
   date: string;
   place: string;
+  address?: string;
   /** Personnes à inviter : elles recevront une invitation à accepter ou refuser */
   inviteeIds: string[];
   /** Ids des variétés par défaut prévues */

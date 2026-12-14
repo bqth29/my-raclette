@@ -15,11 +15,11 @@ const bring = (p: Partial<Provisions>): Provisions => ({
 });
 
 export const users: User[] = [
-  { id: 'u1', name: 'Camille Durand', city: 'Lyon', memberSince: '2025-09-01' },
-  { id: 'u2', name: 'Julien Moreau', city: 'Grenoble', memberSince: '2025-10-12' },
-  { id: 'u3', name: 'Sophie Martin', city: 'Annecy', memberSince: '2025-11-03' },
-  { id: 'u4', name: 'Thomas Bernard', city: 'Paris', memberSince: '2026-01-20' },
-  { id: 'u5', name: 'Léa Petit', city: 'Chambéry', memberSince: '2026-02-14' },
+  { id: 'u1', name: 'Camille Durand', city: 'Lyon', memberSince: '2025-09-01', stomachSize: 'L' },
+  { id: 'u2', name: 'Julien Moreau', city: 'Grenoble', memberSince: '2025-10-12', stomachSize: 'XL' },
+  { id: 'u3', name: 'Sophie Martin', city: 'Annecy', memberSince: '2025-11-03', stomachSize: 'M', diets: ['Végétarien.ne'] },
+  { id: 'u4', name: 'Thomas Bernard', city: 'Paris', memberSince: '2026-01-20', diets: ['Pas de porc', 'Sans noix'] },
+  { id: 'u5', name: 'Léa Petit', city: 'Chambéry', memberSince: '2026-02-14', stomachSize: 'S', diets: ["Pas d'alcool"] },
   { id: 'u6', name: 'Hugo Lefèvre', city: 'Lyon', memberSince: '2026-03-08' },
 ];
 
@@ -31,8 +31,10 @@ export const credentials: AccountCredentials[] = [
 export const raclettes: Raclette[] = [
   {
     id: 'r1',
+    joinToken: 'dab00a8e9d9561beb5f485ea',
     date: '2026-09-12',
     place: 'Chez Camille, Lyon',
+    address: '12 rue de la République, 69002 Lyon',
     cheesemonger: 'La Fromagerie des Brotteaux, Lyon',
     organizerId: 'u1',
     invitations: [guest('u2'), guest('u3')],
@@ -50,8 +52,10 @@ export const raclettes: Raclette[] = [
   },
   {
     id: 'r2',
+    joinToken: 'b09b28f736390495448b070f',
     date: '2026-11-14',
     place: 'Chalet des Aravis',
+    address: 'Route des Confins, 74220 La Clusaz',
     cheesemonger: 'Fromagerie Les Aravis, La Clusaz',
     organizerId: 'u3',
     invitations: [guest('u1'), guest('u4'), guest('u5')],
@@ -67,6 +71,7 @@ export const raclettes: Raclette[] = [
   },
   {
     id: 'r3',
+    joinToken: 'df03a38d3133374d5c7b81d8',
     date: '2026-12-20',
     place: 'Bureau – open space (raclette de Noël)',
     organizerId: 'u1',
@@ -82,8 +87,10 @@ export const raclettes: Raclette[] = [
   },
   {
     id: 'r4',
+    joinToken: 'a8a0994dbde33f5a8a791323',
     date: '2027-01-10',
     place: 'Chez Julien, Grenoble',
+    address: '5 place Grenette, 38000 Grenoble',
     organizerId: 'u2',
     invitations: [guest('u1'), guest('u5')],
     customCheeses: [],
@@ -96,6 +103,7 @@ export const raclettes: Raclette[] = [
   },
   {
     id: 'r5',
+    joinToken: '3425c3b5b0c40b2473cfe037',
     date: '2026-10-03',
     place: 'Chez Léa, Chambéry',
     organizerId: 'u5',
@@ -111,6 +119,7 @@ export const raclettes: Raclette[] = [
   },
   {
     id: 'r6',
+    joinToken: 'ef54115ad4354e185cf302ba',
     date: '2027-02-06',
     place: 'Chez Thomas, Paris',
     organizerId: 'u4',
