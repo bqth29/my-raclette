@@ -17,9 +17,9 @@ const bring = (p: Partial<Provisions>): Provisions => ({
 export const users: User[] = [
   { id: 'u1', name: 'Camille Durand', city: 'Lyon', memberSince: '2025-09-01', stomachSize: 'L' },
   { id: 'u2', name: 'Julien Moreau', city: 'Grenoble', memberSince: '2025-10-12', stomachSize: 'XL' },
-  { id: 'u3', name: 'Sophie Martin', city: 'Annecy', memberSince: '2025-11-03', stomachSize: 'M' },
-  { id: 'u4', name: 'Thomas Bernard', city: 'Paris', memberSince: '2026-01-20' },
-  { id: 'u5', name: 'Léa Petit', city: 'Chambéry', memberSince: '2026-02-14', stomachSize: 'S' },
+  { id: 'u3', name: 'Sophie Martin', city: 'Annecy', memberSince: '2025-11-03', stomachSize: 'M', diets: ['Végétarien.ne'] },
+  { id: 'u4', name: 'Thomas Bernard', city: 'Paris', memberSince: '2026-01-20', diets: ['Pas de porc', 'Sans noix'] },
+  { id: 'u5', name: 'Léa Petit', city: 'Chambéry', memberSince: '2026-02-14', stomachSize: 'S', diets: ["Pas d'alcool"] },
   { id: 'u6', name: 'Hugo Lefèvre', city: 'Lyon', memberSince: '2026-03-08' },
 ];
 

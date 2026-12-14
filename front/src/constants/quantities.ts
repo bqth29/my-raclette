@@ -7,6 +7,8 @@ export interface PerPersonQuantities {
   potatoesGrams: number;
   charcuterieGrams: number;
   vegetablesGrams: number;
+  /** Bouteilles de 75 cl (fractions possibles : le total est arrondi au supérieur) */
+  wineBottles: number;
 }
 
 /**
@@ -21,14 +23,16 @@ export interface PerPersonQuantities {
  *  - légumes : pas de repère unanime. Les sources donnent 200–250 g quand ils remplacent la charcuterie
  *    (raclette végétarienne) ; ici ils sont servis en accompagnement, d'où des valeurs plus basses
  *    (estimation, à ajuster à vos habitudes).
+ *  - vin : une bouteille de 75 cl pour 2 à 3 personnes selon les forums et les traiteurs, soit 0,33 à
+ *    0,5 bouteille par personne ; les extrêmes (0,25 et 0,6) sont des estimations.
  * La taille M correspond à l'adulte « standard » des guides.
  */
 export const QUANTITIES_PER_PERSON: Record<StomachSize, PerPersonQuantities> = {
-  XS: { cheeseGrams: 120, potatoesGrams: 200, charcuterieGrams: 80, vegetablesGrams: 100 },
-  S: { cheeseGrams: 160, potatoesGrams: 250, charcuterieGrams: 100, vegetablesGrams: 125 },
-  M: { cheeseGrams: 200, potatoesGrams: 300, charcuterieGrams: 120, vegetablesGrams: 150 },
-  L: { cheeseGrams: 250, potatoesGrams: 350, charcuterieGrams: 150, vegetablesGrams: 200 },
-  XL: { cheeseGrams: 300, potatoesGrams: 450, charcuterieGrams: 200, vegetablesGrams: 250 },
+  XS: { cheeseGrams: 120, potatoesGrams: 200, charcuterieGrams: 80, vegetablesGrams: 100, wineBottles: 0.25 },
+  S: { cheeseGrams: 160, potatoesGrams: 250, charcuterieGrams: 100, vegetablesGrams: 125, wineBottles: 0.33 },
+  M: { cheeseGrams: 200, potatoesGrams: 300, charcuterieGrams: 120, vegetablesGrams: 150, wineBottles: 0.4 },
+  L: { cheeseGrams: 250, potatoesGrams: 350, charcuterieGrams: 150, vegetablesGrams: 200, wineBottles: 0.5 },
+  XL: { cheeseGrams: 300, potatoesGrams: 450, charcuterieGrams: 200, vegetablesGrams: 250, wineBottles: 0.6 },
 };
 
 /** Taille supposée pour un participant qui n'a pas renseigné la sienne. */

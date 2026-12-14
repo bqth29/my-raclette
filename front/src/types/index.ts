@@ -7,8 +7,8 @@ export interface User {
   name: string;
   city: string;
   memberSince: string; // ISO date
-  preferences?: string;
-  constraints?: string;
+  /** Préférences et contraintes alimentaires (régimes prédéfinis ou saisis librement) */
+  diets?: string[];
   /** Appétit à table, de XS à XL */
   stomachSize?: StomachSize;
   appliance?: { brand: string; pans: number };

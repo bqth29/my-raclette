@@ -1,15 +1,16 @@
 import { useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
-import { Box, Button, FormHelperText, Paper, Stack, TextField, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material';
-import FavoriteBorderIcon from '@mui/icons-material/FavoriteBorder';
+import { Autocomplete, Box, Button, Chip, FormHelperText, Paper, Stack, TextField, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material';
 import LocalFireDepartmentOutlinedIcon from '@mui/icons-material/LocalFireDepartmentOutlined';
-import ReportProblemOutlinedIcon from '@mui/icons-material/ReportProblemOutlined';
 import RestaurantIcon from '@mui/icons-material/Restaurant';
+import RestaurantMenuIcon from '@mui/icons-material/RestaurantMenu';
 import { AppModal } from '../../components/common';
+import { DIETS } from '../../constants/diets';
 import { STOMACH_SIZES, stomachInfo } from '../../constants/stomach';
 import type { StomachSize } from '../../constants/stomach';
 import { useApp } from '../../context/AppContext';
 import type { User } from '../../types';
+import { normalizeDiets } from '../../utils/diets';
 import { cleanText, isUpcoming, pluralize } from '../../utils/raclette';
 import { StomachGauge } from './StomachGauge';
 
@@ -19,7 +20,7 @@ interface Props {
   onSaved: () => void;
 }
 
-type Draft = Record<'name' | 'city' | 'preferences' | 'constraints' | 'brand' | 'pans', string> & { stomachSize: StomachSize | '' };
+type Draft = Record<'name' | 'city' | 'brand' | 'pans', string> & { stomachSize: StomachSize | ''; diets: string[] };
 
 /** Une information du profil : pastille d'icône, intitulé, valeur (ou « non renseigné » en grisé). */
 function InfoTile({ icon, title, children, wide }: { icon: ReactNode; title: string; children: ReactNode; wide?: boolean }) {
@@ -61,14 +62,13 @@ export function ProfileDetails({ user, editable, onSaved }: Props) {
     setDraft({
       name: user.name,
       city: user.city,
-      preferences: user.preferences ?? '',
-      constraints: user.constraints ?? '',
+      diets: user.diets ?? [],
       brand: appliance?.brand ?? '',
       pans: String(appliance?.pans ?? ''),
       stomachSize: user.stomachSize ?? '',
     });
 
-  const field = (key: Exclude<keyof Draft, 'stomachSize'>, label: string, type = 'text') => (
+  const field = (key: 'name' | 'city' | 'brand' | 'pans', label: string, type = 'text') => (
     <TextField
       label={label}
       type={type}
@@ -84,8 +84,7 @@ export function ProfileDetails({ user, editable, onSaved }: Props) {
     await updateProfile({
       name: cleanText(draft.name),
       city: cleanText(draft.city),
-      preferences: cleanText(draft.preferences),
-      constraints: cleanText(draft.constraints),
+      diets: normalizeDiets(draft.diets),
       stomachSize: draft.stomachSize || undefined,
       appliance: pans > 0 ? { brand: cleanText(draft.brand), pans } : undefined,
     });
@@ -107,16 +106,21 @@ export function ProfileDetails({ user, editable, onSaved }: Props) {
       </Stack>
 
       <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' } }}>
-        <InfoTile wide icon={<RestaurantIcon fontSize="small" />} title="Taille d'estomac">
+        <InfoTile icon={<RestaurantIcon fontSize="small" />} title="Taille d'estomac">
           <Box sx={{ mt: 0.5 }}>
             <StomachGauge size={user.stomachSize} />
           </Box>
         </InfoTile>
-        <InfoTile icon={<FavoriteBorderIcon fontSize="small" />} title="Préférences">
-          {user.preferences ? <Typography>{user.preferences}</Typography> : <Empty>Non renseignées</Empty>}
-        </InfoTile>
-        <InfoTile icon={<ReportProblemOutlinedIcon fontSize="small" />} title="Contraintes alimentaires">
-          {user.constraints ? <Typography>{user.constraints}</Typography> : <Empty>Aucune renseignée</Empty>}
+        <InfoTile icon={<RestaurantMenuIcon fontSize="small" />} title="Préférences / Contraintes alimentaires">
+          {user.diets?.length ? (
+            <Stack direction="row" spacing={0.75} flexWrap="wrap" useFlexGap sx={{ mt: 0.5 }}>
+              {user.diets.map((diet) => (
+                <Chip key={diet} size="small" label={diet} />
+              ))}
+            </Stack>
+          ) : (
+            <Empty>Aucune renseignée</Empty>
+          )}
         </InfoTile>
         <InfoTile wide icon={<LocalFireDepartmentOutlinedIcon fontSize="small" />} title="Appareil">
           {appliance ? (
@@ -138,8 +142,27 @@ export function ProfileDetails({ user, editable, onSaved }: Props) {
         <Stack spacing={2} sx={{ pt: 1 }}>
           {field('name', 'Nom')}
           {field('city', 'Ville')}
-          {field('preferences', 'Préférences alimentaires')}
-          {field('constraints', 'Contraintes (allergies, régime…)')}
+          <Autocomplete
+            multiple
+            freeSolo
+            filterSelectedOptions
+            options={DIETS.map((d) => d.label)}
+            value={draft?.diets ?? []}
+            onChange={(_, value) => draft && setDraft({ ...draft, diets: normalizeDiets(value) })}
+            renderTags={(value, getTagProps) =>
+              value.map((diet, index) => {
+                const { key, ...tagProps } = getTagProps({ index });
+                return <Chip key={key} size="small" label={diet} {...tagProps} />;
+              })
+            }
+            renderInput={(params) => (
+              <TextField
+                {...params}
+                label="Préférences / Contraintes alimentaires"
+                helperText="Choisissez dans la liste, ou tapez un régime ou une allergie puis Entrée."
+              />
+            )}
+          />
           <Box>
             <Typography id="stomach-label" variant="subtitle2" sx={{ mb: 1 }}>
               Taille d'estomac
