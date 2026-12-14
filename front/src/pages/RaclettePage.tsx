@@ -1,5 +1,8 @@
 import { useState } from 'react';
-import { Alert, Box, Button, Chip, List, ListItem, ListItemAvatar, ListItemButton, ListItemText, Paper, Stack, Typography } from '@mui/material';
+import { Alert, Box, Button, Chip, Link, List, ListItem, ListItemAvatar, ListItemButton, ListItemText, Paper, Stack, Typography } from '@mui/material';
+import CalendarMonthOutlinedIcon from '@mui/icons-material/CalendarMonthOutlined';
+import LocationOnOutlinedIcon from '@mui/icons-material/LocationOnOutlined';
+import OpenInNewIcon from '@mui/icons-material/OpenInNew';
 import { Link as RouterLink, useLocation, useParams } from 'react-router-dom';
 import { EmptyState, PageContainer, PageHeader, StatusChip, Toast, UserAvatar, useToast } from '../components/common';
 import { useApp } from '../context/AppContext';
@@ -23,6 +26,7 @@ import {
   formatDate,
   invitationOf,
   isUpcoming,
+  mapsDirectionsUrl,
   participantIds,
   pluralize,
   racletteCheeses,
@@ -93,7 +97,30 @@ export default function RaclettePage() {
       </Button>
       <PageHeader
         title={raclette.place}
-        subtitle={formatDate(raclette.date)}
+        subtitle={
+          <Stack spacing={0.5}>
+            <Stack direction="row" spacing={1} alignItems="center">
+              <CalendarMonthOutlinedIcon fontSize="small" aria-hidden />
+              <span>{formatDate(raclette.date)}</span>
+            </Stack>
+            {raclette.address && (
+              <Stack direction="row" spacing={1} alignItems="center">
+                <LocationOnOutlinedIcon fontSize="small" aria-hidden />
+                <Link
+                  href={mapsDirectionsUrl(raclette.address)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  underline="hover"
+                  title="Ouvrir l'itinéraire dans une application de cartes"
+                  sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.5 }}
+                >
+                  {raclette.address}
+                  <OpenInNewIcon sx={{ fontSize: 14 }} titleAccess="(s'ouvre dans un nouvel onglet)" />
+                </Link>
+              </Stack>
+            )}
+          </Stack>
+        }
         action={
           <Stack direction="row" spacing={1.5} alignItems="center" flexWrap="wrap" useFlexGap>
             {isOrganizer && upcoming && <InviteLink raclette={raclette} />}

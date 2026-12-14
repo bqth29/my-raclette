@@ -9,6 +9,10 @@ export function describeNotification(n: AppNotification, actorName: string, racl
       return `${actorName} a déplacé la raclette ${place} au ${n.detail ? formatDate(n.detail) : 'une nouvelle date'}.`;
     case 'place_changed':
       return `${actorName} a changé le lieu de la raclette du ${raclette ? formatDate(raclette.date) : 'jour'} : ${n.detail}.`;
+    case 'address_changed':
+      return n.detail
+        ? `${actorName} a changé l'adresse de ${place} : ${n.detail}.`
+        : `${actorName} a retiré l'adresse de ${place}.`;
     case 'provisions_updated':
       return `${actorName} a mis à jour ses provisions pour ${place}.`;
     case 'appliance_updated': {

@@ -18,6 +18,8 @@ export interface Raclette {
   id: string;
   date: string; // ISO date (YYYY-MM-DD)
   place: string;
+  /** Adresse postale (facultative), ouvrable dans une application de cartes */
+  address?: string;
   organizerId: string;
   /**
    * Invitations envoyées par l'organisateur ou créées par le lien de partage. Seuls l'organisateur
@@ -65,7 +67,7 @@ export interface JoinRequestEntry {
 }
 
 /** Ce qui s'est passé sur une raclette et mérite d'être signalé à ses participants. */
-export type NotificationKind = 'date_changed' | 'place_changed' | 'provisions_updated' | 'appliance_updated';
+export type NotificationKind = 'date_changed' | 'place_changed' | 'address_changed' | 'provisions_updated' | 'appliance_updated';
 
 /** Notification de l'application (nommée ainsi pour ne pas masquer le `Notification` du navigateur). */
 export interface AppNotification {
@@ -94,6 +96,7 @@ export interface Consumption {
 export interface NewRacletteInput {
   date: string;
   place: string;
+  address?: string;
   /** Personnes à inviter : elles recevront une invitation à accepter ou refuser */
   inviteeIds: string[];
   /** Ids des variétés par défaut prévues */

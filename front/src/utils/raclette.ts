@@ -31,6 +31,10 @@ export const participantIds = (r: Raclette) => [
   ...r.invitations.filter((i) => i.status === 'accepted').map((i) => i.userId),
 ];
 
+/** Itinéraire vers une adresse : s'ouvre dans Google Maps (ou l'application de cartes du téléphone). */
+export const mapsDirectionsUrl = (address: string) =>
+  `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(address)}`;
+
 /** Chemin (sans origine) du lien de partage : `/rejoindre/<jeton>`. */
 export const JOIN_PATH = '/rejoindre';
 

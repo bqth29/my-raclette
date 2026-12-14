@@ -18,13 +18,14 @@ export function EditRacletteModal({ raclette, guestOptions, onClose, onDone }: P
   const { updateRaclette, setInvitees, removeRaclette } = useApp();
   const [date, setDate] = useState(raclette.date);
   const [place, setPlace] = useState(raclette.place);
+  const [address, setAddress] = useState(raclette.address ?? '');
   const [guests, setGuests] = useState(() => guestOptions.filter((u) => invitationOf(raclette, u.id)));
   const [confirming, setConfirming] = useState(false);
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (!date || !place.trim()) return;
-    await updateRaclette(raclette.id, { date, place: place.trim() });
+    await updateRaclette(raclette.id, { date, place: place.trim(), address: address.trim() });
     await setInvitees(raclette.id, guests.map((g) => g.id));
     onDone('Raclette modifiée.');
   };
@@ -40,6 +41,14 @@ export function EditRacletteModal({ raclette, guestOptions, onClose, onDone }: P
       <Stack spacing={3} sx={{ pt: 1 }}>
         <TextField label="Date" type="date" value={date} error={!date} onChange={(e) => setDate(e.target.value)} slotProps={{ inputLabel: { shrink: true } }} required />
         <TextField label="Lieu" value={place} error={!place.trim()} onChange={(e) => setPlace(e.target.value)} required />
+        <TextField
+          label="Adresse"
+          value={address}
+          onChange={(e) => setAddress(e.target.value)}
+          placeholder="12 rue de la Paix, 69001 Lyon"
+          autoComplete="street-address"
+          helperText="Facultative. Les invités pourront ouvrir l'itinéraire dans leur application de cartes."
+        />
         <Autocomplete
           multiple
           options={guestOptions}

@@ -45,6 +45,7 @@ export const raclettesService = {
       id: `r${Date.now()}`,
       date: input.date,
       place: input.place,
+      ...(cleanText(input.address ?? '') ? { address: cleanText(input.address ?? '') } : {}),
       organizerId,
       joinToken: crypto.randomUUID().replace(/-/g, ''),
       invitations: validInviteeIds(input.inviteeIds, organizerId).map((userId) => ({ userId, status: 'pending' })),
@@ -60,11 +61,19 @@ export const raclettesService = {
   update: async (actorId: string, racletteId: string, patch: RacletteUpdate): Promise<Raclette> => {
     const raclette = db.raclettes.find((r) => r.id === racletteId);
     if (!raclette) throw new Error('Raclette introuvable');
-    const before = { date: raclette.date, place: raclette.place, appliances: JSON.stringify(raclette.appliances ?? {}) };
+    const before = { date: raclette.date, place: raclette.place, address: raclette.address ?? '', appliances: JSON.stringify(raclette.appliances ?? {}) };
     Object.assign(raclette, patch);
+    if ('address' in patch) {
+      const address = cleanText(patch.address ?? '');
+      if (address) raclette.address = address;
+      else delete raclette.address;
+    }
     // Les participants sont prévenus de ce qui change leur soirée (pas des photos ni des commentaires).
     if (patch.date && patch.date !== before.date) notifyParticipants(raclette, actorId, 'date_changed', patch.date);
     if (patch.place && patch.place !== before.place) notifyParticipants(raclette, actorId, 'place_changed', patch.place);
+    if ('address' in patch && (raclette.address ?? '') !== before.address) {
+      notifyParticipants(raclette, actorId, 'address_changed', raclette.address ?? '');
+    }
     if (patch.appliances && JSON.stringify(patch.appliances) !== before.appliances) {
       notifyParticipants(raclette, actorId, 'appliance_updated', String(patch.appliances[actorId] ?? 0));
     }

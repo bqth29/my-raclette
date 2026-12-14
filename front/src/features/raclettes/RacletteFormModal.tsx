@@ -41,6 +41,7 @@ interface Props {
 export function RacletteFormModal({ open, guestOptions, onClose, onSubmit }: Props) {
   const [date, setDate] = useState('');
   const [place, setPlace] = useState('');
+  const [address, setAddress] = useState('');
   const [guests, setGuests] = useState<User[]>([]);
   const [cheeses, setCheeses] = useState<CheeseType[]>([]);
   const [errors, setErrors] = useState<{ date?: string; place?: string }>({});
@@ -49,6 +50,7 @@ export function RacletteFormModal({ open, guestOptions, onClose, onSubmit }: Pro
   const reset = () => {
     setDate('');
     setPlace('');
+    setAddress('');
     setGuests([]);
     setCheeses([]);
     setErrors({});
@@ -72,6 +74,7 @@ export function RacletteFormModal({ open, guestOptions, onClose, onSubmit }: Pro
     await onSubmit({
       date,
       place: place.trim(),
+      address: address.trim() || undefined,
       inviteeIds: guests.map((g) => g.id),
       plannedCheeseIds: cheeses.filter((c) => isDefaultCheese(c.id)).map((c) => c.id),
       newCheeseLabels: cheeses.filter((c) => !isDefaultCheese(c.id)).map((c) => c.label),
@@ -107,6 +110,14 @@ export function RacletteFormModal({ open, guestOptions, onClose, onSubmit }: Pro
           error={!!errors.place}
           helperText={errors.place}
           required
+        />
+        <TextField
+          label="Adresse"
+          value={address}
+          onChange={(e) => setAddress(e.target.value)}
+          placeholder="12 rue de la Paix, 69001 Lyon"
+          autoComplete="street-address"
+          helperText="Facultative. Les invités pourront ouvrir l'itinéraire dans leur application de cartes."
         />
         <Autocomplete
           multiple
