@@ -22,7 +22,10 @@ export function ProfileStats({ userId }: { userId: string }) {
   ];
 
   return (
-    <Box sx={{ display: 'grid', gap: 3, mt: 3 }}>
+    <Box component="section" aria-labelledby="stats-title" sx={{ display: 'grid', gap: 3, mt: 3 }}>
+      <Typography id="stats-title" variant="h2" component="h2">
+        Mes statistiques
+      </Typography>
       <Box sx={twoColumns}>
         {[
           { label: 'de fromage', kg: cheeseKg },

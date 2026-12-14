@@ -50,7 +50,7 @@ export function NotificationsMenu() {
         </Stack>
         {notifications.length === 0 ? (
           <Typography color="text.secondary" sx={{ px: 2, py: 3 }}>
-            Aucune notification pour le moment. Vous serez prévenu(e) quand une raclette change : date, lieu, provisions ou appareils.
+            Aucune notification pour le moment. Vous serez prévenu(e) quand les informations sur la raclette changent.
           </Typography>
         ) : (
           <List sx={{ maxHeight: 420, overflowY: 'auto' }}>

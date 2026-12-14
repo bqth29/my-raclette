@@ -201,7 +201,7 @@ export default function RaclettePage() {
             Qui amène quoi ?
           </Typography>
           <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
-            {isOrganizer && (
+            {isParticipant && (
               <Button variant="outlined" onClick={() => setSettlementOpen(true)}>
                 Remboursements
               </Button>
@@ -242,7 +242,7 @@ export default function RaclettePage() {
           onAddCheese={handleAddCheese}
         />
       )}
-      {isOrganizer && (
+      {isParticipant && (
         <SettlementModal
           open={settlementOpen}
           participants={participants}
