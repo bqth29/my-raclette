@@ -1,5 +1,7 @@
 import type { CheeseType } from '../constants/cheeses';
 
+import type { StomachSize } from '../constants/stomach';
+
 export interface User {
   id: string;
   name: string;
@@ -7,6 +9,8 @@ export interface User {
   memberSince: string; // ISO date
   preferences?: string;
   constraints?: string;
+  /** Appétit à table, de XS à XL */
+  stomachSize?: StomachSize;
   appliance?: { brand: string; pans: number };
 }
 
