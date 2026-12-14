@@ -3,6 +3,7 @@ import { Alert, Box, Button, Chip, List, ListItem, ListItemAvatar, ListItemButto
 import { Link as RouterLink, useLocation, useParams } from 'react-router-dom';
 import { EmptyState, PageContainer, PageHeader, StatusChip, Toast, UserAvatar, useToast } from '../components/common';
 import { useApp } from '../context/AppContext';
+import { EstimateQuantitiesModal } from '../features/raclettes/EstimateQuantitiesModal';
 import { CheesemongerCard } from '../features/raclettes/CheesemongerCard';
 import { InvitationChip } from '../features/raclettes/InvitationChip';
 import { InvitationModal } from '../features/raclettes/InvitationModal';
@@ -40,6 +41,7 @@ export default function RaclettePage() {
   const [invitationModalDismissed, setInvitationModalDismissed] = useState(false);
   const [provisionsOpen, setProvisionsOpen] = useState(false);
   const [settlementOpen, setSettlementOpen] = useState(false);
+  const [estimateOpen, setEstimateOpen] = useState(false);
   const raclette = getRaclette(id);
 
   if (!raclette) {
@@ -204,6 +206,9 @@ export default function RaclettePage() {
                 Remboursements
               </Button>
             )}
+            <Button variant="outlined" onClick={() => setEstimateOpen(true)}>
+              Estimer les quantités
+            </Button>
             {isParticipant && (
               <Button variant="contained" onClick={() => setProvisionsOpen(true)}>
                 Ajouter des provisions
@@ -245,6 +250,12 @@ export default function RaclettePage() {
           onClose={() => setSettlementOpen(false)}
         />
       )}
+      <EstimateQuantitiesModal
+        open={estimateOpen}
+        participants={participants}
+        provisions={raclette.provisions}
+        onClose={() => setEstimateOpen(false)}
+      />
       <InvitationModal
         open={
           !invitationModalDismissed &&

@@ -10,3 +10,6 @@ export const STOMACH_SIZES = [
 export type StomachSize = (typeof STOMACH_SIZES)[number]['value'];
 
 export const stomachInfo = (size: StomachSize) => STOMACH_SIZES.find((s) => s.value === size)!;
+
+/** Taille supposée quand elle n'est pas renseignée. */
+export const DEFAULT_STOMACH_SIZE: StomachSize = 'M';
