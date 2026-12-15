@@ -84,8 +84,15 @@ export interface AppNotification {
   read: boolean;
 }
 
-/** Champs modifiables d'une raclette. Les invitations passent par leurs propres actions (envoi, réponse). */
-export type RacletteUpdate = Partial<Omit<Raclette, 'id' | 'organizerId' | 'invitations'>>;
+/**
+ * Champs modifiables d'une raclette par `PATCH /raclettes/:id` (le reste a ses propres routes : invitations,
+ * fromage, fromager, provisions, consommation). Date, lieu, adresse et fromages prévus : organisateur uniquement.
+ * Pour `ratings` et `appliances`, le serveur ne retient que l'entrée de l'utilisateur connecté ; pour
+ * `comments`, il ajoute les commentaires nouveaux (l'auteur est toujours l'utilisateur connecté).
+ */
+export type RacletteUpdate = Partial<
+  Pick<Raclette, 'date' | 'place' | 'address' | 'plannedCheeseIds' | 'photo' | 'ratings' | 'comments' | 'appliances'>
+>;
 
 export interface Consumption {
   potatoes: number;
@@ -138,13 +145,6 @@ export interface FriendRequest {
 export interface FriendRequestEntry {
   request: FriendRequest;
   user: User;
-}
-
-/** Identifiants d'un compte (mock : dans une vraie API, le mot de passe n'est jamais stocké ni renvoyé en clair). */
-export interface AccountCredentials {
-  userId: string;
-  email: string;
-  password: string;
 }
 
 export interface LoginInput {

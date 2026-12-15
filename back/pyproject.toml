@@ -1,0 +1,40 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "raclette-api"
+version = "0.1.0"
+description = "API de « Ça fond ! – Le carnet de vos raclettes »"
+requires-python = ">=3.10"
+dependencies = [
+  "fastapi",
+  "uvicorn[standard]",
+  "sqlalchemy",
+  "alembic",
+  "pydantic",
+  "pydantic-settings",
+  "tzdata",
+]
+
+[project.optional-dependencies]
+# Pilote pour une base serveur : DATABASE_URL=postgresql+psycopg://user:pass@host/db
+postgres = ["psycopg[binary]>=3.1"]
+dev = ["pytest", "httpx", "ruff"]
+
+[tool.setuptools.packages.find]
+include = ["app*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+extend-exclude = ["migrations/versions"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["E501"]

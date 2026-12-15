@@ -271,3 +271,7 @@ Thumbs.db
 # pnpm-lock.yaml
 
 *.patch
+# Backend (SQLite de développement, caches)
+back/*.db
+back/*.db-journal
+.ruff_cache/
