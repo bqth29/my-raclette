@@ -1,38 +1,61 @@
-import { createContext, useCallback, useContext, useMemo, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { authService } from '../services/authService';
+import { setUnauthorizedHandler } from '../services/http';
 import type { LoginInput, RegisterInput } from '../types';
 
 interface AuthContextValue {
-  /** Id de l'utilisateur connecté, `null` si déconnecté */
+  /** Id de l'utilisateur connecté, `null` si déconnecté (ou si la session n'est pas encore connue) */
   userId: string | null;
   isAuthenticated: boolean;
+  /** `true` tant que l'API n'a pas dit si une session existe (au chargement de la page) */
+  isLoading: boolean;
   login: (input: LoginInput) => Promise<void>;
   register: (input: RegisterInput) => Promise<void>;
-  logout: () => void;
+  logout: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [userId, setUserId] = useState<string | null>(() => authService.getSessionUserId());
+  const [userId, setUserId] = useState<string | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    let cancelled = false;
+    // La session vit dans un cookie httpOnly : seule l'API peut dire si elle est encore valable.
+    authService
+      .me()
+      .then((user) => !cancelled && setUserId(user?.id ?? null))
+      .catch(() => !cancelled && setUserId(null))
+      .finally(() => !cancelled && setIsLoading(false));
+    // Session expirée en cours d'utilisation : retour à la page de bienvenue.
+    setUnauthorizedHandler(() => setUserId(null));
+    return () => {
+      cancelled = true;
+      setUnauthorizedHandler(null);
+    };
+  }, []);
 
   const login = useCallback(async (input: LoginInput) => {
-    setUserId(await authService.login(input));
+    setUserId((await authService.login(input)).id);
   }, []);
 
   const register = useCallback(async (input: RegisterInput) => {
-    setUserId(await authService.register(input));
+    setUserId((await authService.register(input)).id);
   }, []);
 
-  const logout = useCallback(() => {
-    authService.logout();
-    setUserId(null);
+  const logout = useCallback(async () => {
+    try {
+      await authService.logout();
+    } finally {
+      setUserId(null); // même si l'API est injoignable, on quitte l'espace privé
+    }
   }, []);
 
   const value = useMemo(
-    () => ({ userId, isAuthenticated: userId !== null, login, register, logout }),
-    [userId, login, register, logout],
+    () => ({ userId, isAuthenticated: userId !== null, isLoading, login, register, logout }),
+    [userId, isLoading, login, register, logout],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

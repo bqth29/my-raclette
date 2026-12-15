@@ -1,10 +1,12 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
-import { Box, CircularProgress } from '@mui/material';
+import { Alert, Box, Button } from '@mui/material';
+import { FullScreenLoader } from '../components/common';
 import { raclettesService } from '../services/raclettesService';
 import { friendsService } from '../services/friendsService';
 import { usersService } from '../services/usersService';
 import { notificationsService } from '../services/notificationsService';
+import { GENERIC_ERROR } from '../services/http';
 import { getFriendshipStatus, otherParty } from '../utils/friends';
 import { invitationOf, isUpcoming } from '../utils/raclette';
 import type { AppNotification, Consumption, FriendRequest, FriendRequestEntry, FriendshipStatus, JoinRequestEntry, NewRacletteInput, Provisions, Raclette, RacletteUpdate, User } from '../types';
@@ -60,13 +62,14 @@ export function AppProvider({ userId, children }: { userId: string; children: Re
   const [friendRequests, setFriendRequests] = useState<FriendRequest[]>([]);
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const [ready, setReady] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   useEffect(() => {
     Promise.all([
       usersService.getAll(),
       raclettesService.getAll(),
-      friendsService.getForUser(userId),
-      notificationsService.getForUser(userId),
+      friendsService.getForUser(),
+      notificationsService.getForUser(),
     ]).then(
       ([u, r, f, n]) => {
         setUsers(u);
@@ -75,16 +78,17 @@ export function AppProvider({ userId, children }: { userId: string; children: Re
         setNotifications(n);
         setReady(true);
       },
+      (e: unknown) => setLoadError(e instanceof Error ? e.message : GENERIC_ERROR),
     );
   }, [userId]);
 
   const currentUser = users.find((u) => u.id === userId);
 
   const addRaclette = useCallback(async (input: NewRacletteInput) => {
-    const created = await raclettesService.create(input, userId);
+    const created = await raclettesService.create(input);
     setRaclettes((prev) => [...prev, created]);
     return created;
-  }, [userId]);
+  }, []);
 
   const setConsumption = useCallback(async (racletteId: string, consumption: Consumption) => {
     // Mise à jour optimiste : l'interface réagit tout de suite, même en cas de clics rapides.
@@ -93,7 +97,13 @@ export function AppProvider({ userId, children }: { userId: string; children: Re
         r.id === racletteId ? { ...r, consumptions: { ...r.consumptions, [userId]: consumption } } : r,
       ),
     );
-    await raclettesService.setConsumption(racletteId, userId, consumption);
+    try {
+      await raclettesService.setConsumption(racletteId, consumption);
+    } catch (e) {
+      // L'enregistrement a échoué : on ré-affiche ce que le serveur a réellement, puis on signale l'erreur.
+      await raclettesService.getAll().then(setRaclettes, () => undefined);
+      throw e;
+    }
   }, [userId]);
 
   const addCheese = useCallback(async (racletteId: string, label: string) => {
@@ -107,46 +117,46 @@ export function AppProvider({ userId, children }: { userId: string; children: Re
   }, []);
 
   const setProvisions = useCallback(async (racletteId: string, provisions: Provisions) => {
-    const all = await raclettesService.setProvisions(racletteId, userId, provisions);
+    const all = await raclettesService.setProvisions(racletteId, provisions);
     setRaclettes((prev) => prev.map((r) => (r.id === racletteId ? { ...r, provisions: all } : r)));
-  }, [userId]);
+  }, []);
 
   const updateRaclette = useCallback(async (racletteId: string, patch: RacletteUpdate) => {
-    const updated = await raclettesService.update(userId, racletteId, patch);
+    const updated = await raclettesService.update(racletteId, patch);
     setRaclettes((prev) => prev.map((r) => (r.id === racletteId ? updated : r)));
-  }, [userId]);
+  }, []);
 
   const respondToInvitation = useCallback(
     async (racletteId: string, accept: boolean) => {
-      const updated = await raclettesService.respondToInvitation(userId, racletteId, accept);
+      const updated = await raclettesService.respondToInvitation(racletteId, accept);
       setRaclettes((prev) => prev.map((r) => (r.id === racletteId ? updated : r)));
     },
-    [userId],
+    [],
   );
 
   const joinViaLink = useCallback(
     async (token: string) => {
-      const updated = await raclettesService.joinViaLink(userId, token);
+      const updated = await raclettesService.joinViaLink(token);
       setRaclettes((prev) => (prev.some((r) => r.id === updated.id) ? prev.map((r) => (r.id === updated.id ? updated : r)) : [...prev, updated]));
       return updated;
     },
-    [userId],
+    [],
   );
 
   const reviewJoinRequest = useCallback(
     async (racletteId: string, requesterId: string, approve: boolean) => {
-      const updated = await raclettesService.reviewJoinRequest(userId, racletteId, requesterId, approve);
+      const updated = await raclettesService.reviewJoinRequest(racletteId, requesterId, approve);
       setRaclettes((prev) => prev.map((r) => (r.id === racletteId ? updated : r)));
     },
-    [userId],
+    [],
   );
 
   const setInvitees = useCallback(
     async (racletteId: string, userIds: string[]) => {
-      const updated = await raclettesService.setInvitees(userId, racletteId, userIds);
+      const updated = await raclettesService.setInvitees(racletteId, userIds);
       setRaclettes((prev) => prev.map((r) => (r.id === racletteId ? updated : r)));
     },
-    [userId],
+    [],
   );
 
   const removeRaclette = useCallback(async (racletteId: string) => {
@@ -155,38 +165,38 @@ export function AppProvider({ userId, children }: { userId: string; children: Re
   }, []);
 
   const updateProfile = useCallback(async (patch: Partial<User>) => {
-    const updated = await usersService.update(userId, patch);
+    const updated = await usersService.update(patch);
     setUsers((prev) => prev.map((u) => (u.id === updated.id ? updated : u)));
-  }, [userId]);
+  }, []);
 
   const refreshNotifications = useCallback(
-    async () => setNotifications(await notificationsService.getForUser(userId)),
-    [userId],
+    async () => setNotifications(await notificationsService.getForUser()),
+    [],
   );
 
   const markNotificationRead = useCallback(
-    async (notificationId: string) => setNotifications(await notificationsService.markRead(userId, notificationId)),
-    [userId],
+    async (notificationId: string) => setNotifications(await notificationsService.markRead(notificationId)),
+    [],
   );
 
   const markAllNotificationsRead = useCallback(
-    async () => setNotifications(await notificationsService.markAllRead(userId)),
-    [userId],
+    async () => setNotifications(await notificationsService.markAllRead()),
+    [],
   );
 
   const sendFriendRequest = useCallback(
-    async (toUserId: string) => setFriendRequests(await friendsService.send(userId, toUserId)),
-    [userId],
+    async (toUserId: string) => setFriendRequests(await friendsService.send(toUserId)),
+    [],
   );
 
   const acceptFriendRequest = useCallback(
-    async (fromUserId: string) => setFriendRequests(await friendsService.accept(userId, fromUserId)),
-    [userId],
+    async (fromUserId: string) => setFriendRequests(await friendsService.accept(fromUserId)),
+    [],
   );
 
   const declineFriendRequest = useCallback(
-    async (fromUserId: string) => setFriendRequests(await friendsService.decline(userId, fromUserId)),
-    [userId],
+    async (fromUserId: string) => setFriendRequests(await friendsService.decline(fromUserId)),
+    [],
   );
 
   const value = useMemo<AppContextValue | null>(() => {
@@ -249,13 +259,18 @@ export function AppProvider({ userId, children }: { userId: string; children: Re
     };
   }, [userId, currentUser, users, raclettes, friendRequests, notifications, refreshNotifications, markNotificationRead, markAllNotificationsRead, addRaclette, setConsumption, addCheese, setCheesemonger, setProvisions, sendFriendRequest, acceptFriendRequest, declineFriendRequest, updateRaclette, respondToInvitation, joinViaLink, reviewJoinRequest, setInvitees, removeRaclette, updateProfile]);
 
-  if (!ready || !value) {
+  if (loadError) {
     return (
-      <Box sx={{ display: 'grid', placeItems: 'center', minHeight: '100vh' }}>
-        <CircularProgress aria-label="Chargement" />
+      <Box sx={{ display: 'grid', placeItems: 'center', gap: 2, minHeight: '100vh', p: 3, alignContent: 'center' }}>
+        <Alert severity="error">{loadError}</Alert>
+        <Button variant="contained" onClick={() => window.location.reload()}>
+          Réessayer
+        </Button>
       </Box>
     );
   }
+
+  if (!ready || !value) return <FullScreenLoader />;
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
 }

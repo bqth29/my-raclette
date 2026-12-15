@@ -2,6 +2,7 @@ export * from './AppModal';
 export * from './AvatarStack';
 export * from './CounterField';
 export * from './EmptyState';
+export * from './FullScreenLoader';
 export * from './Logo';
 export * from './PageContainer';
 export * from './PageHeader';
