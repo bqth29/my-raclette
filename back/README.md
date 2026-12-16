@@ -51,6 +51,7 @@ app/
   routers/         HTTP uniquement : valider l'entrée, appeler un service, valider la transaction
   services/        règles métier et droits ; ne connaissent ni HTTP ni le moteur de base
   serializers.py   ORM → schémas de réponse
+  realtime/        temps réel : suivi des changements (évènements de session SQLAlchemy) + courtier SSE
   seed.py          données de démo (portées de l'ancien mockData.ts)
 migrations/        Alembic
 tests/             pytest (API de bout en bout sur base en mémoire)
@@ -82,8 +83,35 @@ Chaque route qui écrit appelle `db.commit()` ; une erreur métier (`DomainError
 | `GET/POST /raclettes` · `GET/PATCH/DELETE /raclettes/{id}` | raclettes |
 | `PUT /raclettes/{id}/invitees` · `POST …/invitation/respond` · `POST /raclettes/join` · `POST …/join-requests/{userId}/review` | invitations |
 | `POST …/cheeses` · `PUT …/cheesemonger` · `PUT …/consumption` · `PUT …/provisions` | contenu de la soirée |
+| `GET /events?clientId=…` | flux temps réel (Server-Sent Events), voir ci-dessous |
 
 Les notifications sont créées par l'API quand la date, le lieu, l'adresse, l'appareil ou les provisions changent.
+
+## Temps réel
+
+`GET /api/events` est un flux SSE (cookie de session, comme le reste de l'API). Dès qu'une transaction est
+**validée**, les évènements de session SQLAlchemy (`app/realtime/tracking.py`) déterminent qui est concerné
+(organisateur et invités d'une raclette, destinataire d'une notification, parties d'une demande d'amitié ;
+les profils sont publics donc tout le monde) et le courtier (`app/realtime/broker.py`) pousse un message :
+
+```
+event: change
+data: {"notifications":true,"raclettes":["<id>"]}
+```
+
+Le message dit *ce qui a changé*, jamais les données : le front relit alors les routes habituelles, qui
+appliquent déjà les droits d'accès (une raclette devenue invisible répond 404 et disparaît de l'écran).
+Toute écriture est couverte, y compris celles qu'on ajoutera plus tard, sans appel « publier » dans les routes.
+
+- `X-Client-Id` (identifiant d'onglet, envoyé par le front) : l'onglet à l'origine d'un changement ne reçoit pas
+  son propre écho. Les autres onglets du même utilisateur, si.
+- Les messages sont fusionnés par abonné (une rafale d'écritures = un message).
+- `SSE_HEARTBEAT_SECONDS` (15) : commentaire de maintien de connexion. `SSE_MAX_LIFETIME_SECONDS` (600) : le flux
+  est refermé et le navigateur se reconnecte, ce qui revalide la session.
+- Derrière nginx : `proxy_buffering off` pour `/api/events` (l'en-tête `X-Accel-Buffering: no` suffit en général).
+- **Un seul processus** : le courtier est en mémoire. Avec plusieurs workers uvicorn, remplacer
+  `EventBroker.publish` par un bus partagé (PostgreSQL `LISTEN/NOTIFY`, Redis…) ; le reste ne change pas.
+- Les écritures hors API (`python -m app.seed`, `psql`, Alembic) n'émettent rien : elles passent par un autre processus.
 
 ## Limites connues
 

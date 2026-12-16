@@ -20,6 +20,12 @@ class Settings(BaseSettings):
 
     cors_origins: str = ""
 
+    # Temps réel (SSE). Un commentaire de maintien est envoyé toutes les `sse_heartbeat_seconds` (évite les
+    # coupures par les proxys) ; le flux est refermé après `sse_max_lifetime_seconds` : le navigateur se
+    # reconnecte alors tout seul, ce qui revalide la session (une déconnexion ne laisse pas de flux ouvert).
+    sse_heartbeat_seconds: float = 15
+    sse_max_lifetime_seconds: float = 600
+
     @property
     def cors_origin_list(self) -> list[str]:
         return [o.strip() for o in self.cors_origins.split(",") if o.strip()]

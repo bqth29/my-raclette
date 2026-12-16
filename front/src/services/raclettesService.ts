@@ -24,6 +24,9 @@ export const raclettesService = {
   /** Raclettes organisées par l'utilisateur ou auxquelles il est invité. */
   getAll: (): Promise<Raclette[]> => request<Raclette[]>('GET', '/raclettes'),
 
+  /** Une raclette, ou une erreur 404 si elle n'existe plus ou n'est plus visible de l'utilisateur. */
+  get: (racletteId: string): Promise<Raclette> => request<Raclette>('GET', path(racletteId)),
+
   create: (input: NewRacletteInput): Promise<Raclette> => request<Raclette>('POST', '/raclettes', { body: input }),
 
   update: (racletteId: string, patch: RacletteUpdate): Promise<Raclette> =>
