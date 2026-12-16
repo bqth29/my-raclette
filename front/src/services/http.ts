@@ -3,7 +3,19 @@
  * (voir vite.config.ts) : front et API partagent la même origine, et le cookie de session reste simple.
  * Pour une API sur un autre domaine : `VITE_API_URL=https://api.example.com/api` (et CORS_ORIGINS côté API).
  */
-const API_URL = import.meta.env.VITE_API_URL ?? '/api';
+export const API_URL = import.meta.env.VITE_API_URL ?? '/api';
+
+/**
+ * Identifiant de cet onglet. Envoyé avec chaque requête (`X-Client-Id`) et à l'ouverture du flux temps réel :
+ * le serveur ne renvoie pas à un onglet l'écho de ses propres changements, déjà visibles dans sa réponse.
+ */
+export const CLIENT_ID: string =
+  globalThis.crypto?.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+
+// Écritures en cours. Un rechargement poussé par le serveur ne doit jamais écraser une écriture plus récente
+// (mise à jour optimiste, réponse d'un PATCH…) : le temps réel compare ces compteurs avant d'appliquer.
+const writes = { inFlight: 0, epoch: 0 };
+export const writeState = () => ({ ...writes });
 
 export const GENERIC_ERROR = 'Une erreur est survenue, réessayez.';
 
@@ -40,13 +52,29 @@ export const setUnauthorizedHandler = (handler: (() => void) | null) => {
 // atteindre l'API, alors que JSON.stringify la supprimerait. L'API lit `null` comme « effacer ».
 const serialize = (body: unknown) => JSON.stringify(body, (_key, value) => (value === undefined ? null : value));
 
-export async function request<T>(method: string, path: string, { body, errorClass }: RequestOptions = {}): Promise<T> {
+export async function request<T>(method: string, path: string, options: RequestOptions = {}): Promise<T> {
+  const isWrite = method !== 'GET';
+  if (isWrite) {
+    writes.inFlight++;
+    writes.epoch++;
+  }
+  try {
+    return await send<T>(method, path, options);
+  } finally {
+    if (isWrite) {
+      writes.inFlight--;
+      writes.epoch++;
+    }
+  }
+}
+
+async function send<T>(method: string, path: string, { body, errorClass }: RequestOptions): Promise<T> {
   let response: Response;
   try {
     response = await fetch(`${API_URL}${path}`, {
       method,
       credentials: 'include',
-      headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
+      headers: { 'X-Client-Id': CLIENT_ID, ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) },
       body: body === undefined ? undefined : serialize(body),
     });
   } catch {

@@ -8,6 +8,7 @@ from app.config import Settings
 from app.db import session_scope
 from app.errors import Unauthorized
 from app.models import User
+from app.realtime.tracking import ORIGIN_KEY
 from app.services import auth as auth_service
 
 
@@ -16,7 +17,10 @@ def get_settings(request: Request) -> Settings:
 
 
 def get_db(request: Request) -> Iterator[Session]:
-    yield from session_scope(request.app.state.session_factory)
+    for session in session_scope(request.app.state.session_factory):
+        # Onglet à l'origine de la requête : il ne reçoit pas l'écho de ses propres changements.
+        session.info[ORIGIN_KEY] = request.headers.get("x-client-id")
+        yield session
 
 
 DbDep = Annotated[Session, Depends(get_db)]

@@ -6,6 +6,7 @@ import { raclettesService } from '../services/raclettesService';
 import { friendsService } from '../services/friendsService';
 import { usersService } from '../services/usersService';
 import { notificationsService } from '../services/notificationsService';
+import { useRealtimeSync } from './useRealtimeSync';
 import { GENERIC_ERROR } from '../services/http';
 import { getFriendshipStatus, otherParty } from '../utils/friends';
 import { invitationOf, isUpcoming } from '../utils/raclette';
@@ -30,7 +31,7 @@ interface AppContextValue {
   getFriendshipStatus: (userId: string) => FriendshipStatus;
   /** Notifications de l'utilisateur connecté, les plus récentes d'abord */
   notifications: AppNotification[];
-  /** Recharge les notifications (celles des autres utilisateurs arrivent en dehors de cette session) */
+  /** Recharge les notifications à la demande (elles arrivent déjà en direct, voir `useRealtimeSync`) */
   refreshNotifications: () => Promise<void>;
   markNotificationRead: (notificationId: string) => Promise<void>;
   markAllNotificationsRead: () => Promise<void>;
@@ -81,6 +82,9 @@ export function AppProvider({ userId, children }: { userId: string; children: Re
       (e: unknown) => setLoadError(e instanceof Error ? e.message : GENERIC_ERROR),
     );
   }, [userId]);
+
+  // Les changements faits ailleurs (autres utilisateurs, autres onglets) arrivent sans recharger la page.
+  useRealtimeSync({ enabled: ready, setUsers, setRaclettes, setFriendRequests, setNotifications });
 
   const currentUser = users.find((u) => u.id === userId);
 

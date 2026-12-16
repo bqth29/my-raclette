@@ -1,9 +1,11 @@
+import { useEffect, useRef } from 'react';
 import { AppBar, Badge, Box, Button, Toolbar, Typography } from '@mui/material';
 import { Link as RouterLink, NavLink, Outlet } from 'react-router-dom';
 import LogoutIcon from '@mui/icons-material/Logout';
 import { useApp } from '../../context/AppContext';
 import { useAuth } from '../../context/AuthContext';
-import { UserAvatar } from '../common';
+import { describeNotification } from '../../utils/notifications';
+import { Toast, UserAvatar, useToast } from '../common';
 import { NotificationsMenu } from './NotificationsMenu';
 
 const navSx = {
@@ -12,7 +14,23 @@ const navSx = {
 };
 
 export function AppLayout() {
-  const { currentUser, receivedRequests, pendingInvitations, pendingJoinRequests } = useApp();
+  const { currentUser, receivedRequests, pendingInvitations, pendingJoinRequests, notifications, getUser, getRaclette } = useApp();
+  const { notify, toastProps } = useToast();
+  const seenNotifications = useRef<Set<string> | null>(null);
+
+  // Une notification qui arrive en direct s'affiche aussitôt (la cloche se met à jour d'elle-même).
+  useEffect(() => {
+    if (seenNotifications.current === null) {
+      seenNotifications.current = new Set(notifications.map((n) => n.id)); // celles déjà là au chargement
+      return;
+    }
+    for (const n of notifications) {
+      if (seenNotifications.current.has(n.id)) continue;
+      seenNotifications.current.add(n.id);
+      if (!n.read) notify(describeNotification(n, getUser(n.actorId)?.name ?? 'Quelqu’un', getRaclette(n.racletteId)));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- seule la liste des notifications déclenche
+  }, [notifications]);
   // Invitations à accepter + venues à valider (en tant qu'organisateur)
   const invitations = pendingInvitations.length + pendingJoinRequests.length;
   const pending = receivedRequests.length;
@@ -70,6 +88,7 @@ export function AppLayout() {
       <Box component="main" id="contenu">
         <Outlet />
       </Box>
+      <Toast {...toastProps} />
     </>
   );
 }

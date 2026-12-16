@@ -4,7 +4,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.config import Settings, get_settings
 from app.db import make_engine, make_session_factory
 from app.errors import register_error_handlers
-from app.routers import auth, friends, notifications, raclettes, users
+from app.realtime import EventBroker, install_change_tracking
+from app.routers import auth, events, friends, notifications, raclettes, users
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -15,6 +16,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.settings = settings
     app.state.engine = engine
     app.state.session_factory = make_session_factory(engine)
+    app.state.broker = EventBroker()
+    install_change_tracking(app.state.session_factory, app.state.broker)
 
     if settings.cors_origin_list:
         app.add_middleware(
@@ -22,7 +25,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             allow_origins=settings.cors_origin_list,
             allow_credentials=True,  # cookie de session
             allow_methods=["*"],
-            allow_headers=["Content-Type"],
+            allow_headers=["Content-Type", "X-Client-Id"],
         )
 
     @app.middleware("http")
@@ -32,7 +35,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return response
 
     register_error_handlers(app)
-    for router in (auth.router, users.router, friends.router, notifications.router, raclettes.router):
+    for router in (auth.router, users.router, friends.router, notifications.router, raclettes.router, events.router):
         app.include_router(router, prefix="/api")
 
     @app.get("/api/health", tags=["meta"])
