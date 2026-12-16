@@ -1,9 +1,10 @@
 from fastapi import APIRouter, Request, Response, status
 
 from app.deps import CurrentUser, DbDep, SettingsDep
-from app.schemas import LoginIn, RegisterIn, UserOut
+from app.schemas import AuthConfigOut, GoogleLoginIn, GooglePendingOut, LoginIn, RegisterIn, UserOut
 from app.serializers import user_out
 from app.services import auth as service
+from app.services import google
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -36,6 +37,24 @@ def login(data: LoginIn, response: Response, db: DbDep, settings: SettingsDep):
     db.commit()
     _set_cookie(response, settings, token)
     return user_out(user)
+
+
+@router.get("/config", response_model=AuthConfigOut, response_model_exclude_none=True)
+def config(settings: SettingsDep):
+    """Options de connexion publiques : le front n'affiche le bouton Google que si l'API sait le vérifier."""
+    return AuthConfigOut(google_client_id=settings.google_client_id or None)
+
+
+@router.post("/google", response_model=UserOut | GooglePendingOut, response_model_exclude_none=True)
+def google_login(data: GoogleLoginIn, response: Response, db: DbDep, settings: SettingsDep):
+    identity = google.verify_credential(data.credential, settings.google_client_id)
+    result = service.authenticate_google(db, identity, data)
+    if isinstance(result, GooglePendingOut):
+        return result  # rien n'a été écrit, aucune session
+    token = service.open_session(db, result, settings.session_ttl_days)
+    db.commit()
+    _set_cookie(response, settings, token)
+    return user_out(result)
 
 
 @router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)

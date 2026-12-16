@@ -15,6 +15,7 @@ dependencies = [
   "pydantic",
   "pydantic-settings",
   "tzdata",
+  "google-auth[requests]",
 ]
 
 [project.optional-dependencies]
@@ -30,7 +31,7 @@ testpaths = ["tests"]
 
 [tool.ruff]
 line-length = 120
-target-version = "py311"
+target-version = "py310"
 extend-exclude = ["migrations/versions"]
 
 [tool.ruff.lint]

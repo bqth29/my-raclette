@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import type { ReactNode } from 'react';
 import { authService } from '../services/authService';
 import { setUnauthorizedHandler } from '../services/http';
-import type { LoginInput, RegisterInput } from '../types';
+import type { GoogleLoginInput, GooglePending, LoginInput, RegisterInput } from '../types';
 
 interface AuthContextValue {
   /** Id de l'utilisateur connecté, `null` si déconnecté (ou si la session n'est pas encore connue) */
@@ -12,6 +12,8 @@ interface AuthContextValue {
   isLoading: boolean;
   login: (input: LoginInput) => Promise<void>;
   register: (input: RegisterInput) => Promise<void>;
+  /** Renvoie ce qu'il reste à demander, ou `null` si la session est ouverte. */
+  loginWithGoogle: (input: GoogleLoginInput) => Promise<GooglePending | null>;
   logout: () => Promise<void>;
 }
 
@@ -45,6 +47,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUserId((await authService.register(input)).id);
   }, []);
 
+  const loginWithGoogle = useCallback(async (input: GoogleLoginInput) => {
+    const result = await authService.google(input);
+    if ('status' in result) return result;
+    setUserId(result.id);
+    return null;
+  }, []);
+
   const logout = useCallback(async () => {
     try {
       await authService.logout();
@@ -54,8 +63,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo(
-    () => ({ userId, isAuthenticated: userId !== null, isLoading, login, register, logout }),
-    [userId, isLoading, login, register, logout],
+    () => ({ userId, isAuthenticated: userId !== null, isLoading, login, register, loginWithGoogle, logout }),
+    [userId, isLoading, login, register, loginWithGoogle, logout],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

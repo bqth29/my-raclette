@@ -152,6 +152,19 @@ export interface LoginInput {
   password: string;
 }
 
+export interface GoogleLoginInput {
+  /** Jeton d'identité remis par Google */
+  credential: string;
+  city?: string;
+  password?: string;
+}
+
+/** Google a authentifié la personne, mais l'API a besoin d'une information de plus. */
+export interface GooglePending {
+  status: 'city_required' | 'password_required';
+  email: string;
+}
+
 export interface RegisterInput extends LoginInput {
   name: string;
   city: string;

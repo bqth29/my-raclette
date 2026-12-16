@@ -1,4 +1,4 @@
-import type { LoginInput, RegisterInput, User } from '../types';
+import type { GoogleLoginInput, GooglePending, LoginInput, RegisterInput, User } from '../types';
 import { ApiError, request } from './http';
 
 export class AuthError extends Error {
@@ -27,6 +27,11 @@ export const authService = {
 
   register: (input: RegisterInput): Promise<User> =>
     request<User>('POST', '/auth/register', { body: input, errorClass: AuthError }),
+
+  config: (): Promise<{ googleClientId?: string }> => request('GET', '/auth/config'),
+
+  google: (input: GoogleLoginInput): Promise<User | GooglePending> =>
+    request<User | GooglePending>('POST', '/auth/google', { body: input, errorClass: AuthError }),
 
   logout: (): Promise<void> => request<void>('POST', '/auth/logout'),
 };

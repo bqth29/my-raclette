@@ -62,6 +62,23 @@ class RegisterIn(LoginIn):
         return value
 
 
+class GoogleLoginIn(CamelModel):
+    credential: str = Field(max_length=4096)  # jeton d'identité (JWT) remis par Google au navigateur
+    city: str | None = Field(default=None, max_length=100)  # première connexion : Google ne la fournit pas
+    password: str | None = Field(default=None, max_length=128)  # liaison à un compte existant
+
+
+class AuthConfigOut(CamelModel):
+    google_client_id: str | None = None
+
+
+class GooglePendingOut(CamelModel):
+    """Jeton Google valide, mais il manque une information avant d'ouvrir une session."""
+
+    status: Literal["city_required", "password_required"]
+    email: str
+
+
 class ApplianceIO(CamelModel):
     brand: str = Field(max_length=100)
     pans: int = Field(gt=0, le=100)
