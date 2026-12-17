@@ -6,7 +6,7 @@ from app.config import Settings
 from app.main import create_app
 from app.models import Base
 from app.realtime import Changes, EventBroker, Payload
-from tests.conftest import TEST_DATABASE_URL, accept, create_raclette
+from tests.conftest import TEST_DATABASE_URL, accept, befriend, create_raclette
 
 
 class Recorder:
@@ -27,6 +27,7 @@ class Recorder:
 
 
 def test_new_raclette_reaches_organizer_and_invitees(app, alice, bob, carol):
+    befriend(alice, bob)  # avant l'écoute : on n'observe que la création
     rec = Recorder(app)
     raclette = create_raclette(alice, invitees=[bob])
     assert rec.payload(alice) == {"raclettes": [raclette["id"]]}
@@ -138,6 +139,7 @@ def test_sse_stream_delivers_changes_end_to_end():
         return client
 
     alice, bob = register("alice"), register("bob")
+    befriend(alice, bob)  # avant l'abonnement : on n'observe que la création
     lines: list[str] = []
     ready = threading.Event()
 

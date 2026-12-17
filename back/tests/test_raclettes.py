@@ -1,4 +1,4 @@
-from tests.conftest import FUTURE, PAST, accept, create_raclette
+from tests.conftest import FUTURE, PAST, accept, befriend, create_raclette
 
 
 def _get(client, raclette_id):
@@ -115,6 +115,34 @@ def test_set_invitees_keeps_answers_and_prunes_removed_guests(alice, bob, carol)
     assert [i["userId"] for i in removed["invitations"]] == [carol.user["id"]]
     assert removed["consumptions"] == {} and removed["provisions"] == {} and "appliances" not in removed
     assert bob.get(f"/api/raclettes/{r['id']}").status_code == 404
+
+
+def test_only_friends_can_be_invited_directly(alice, bob, carol):
+    befriend(bob, alice)  # l'amitié vaut quel que soit l'auteur de la demande
+    alice.post("/api/friends/requests", json={"toId": carol.user["id"]})  # en attente : pas encore amis
+
+    body = {"date": FUTURE, "place": "Chez moi", "inviteeIds": [bob.user["id"], carol.user["id"]]}
+    assert alice.post("/api/raclettes", json=body).status_code == 403
+    assert alice.get("/api/raclettes").json() == []  # rien n'est créé
+
+    r = create_raclette(alice, invitees=[bob])
+    path = f"/api/raclettes/{r['id']}/invitees"
+    assert alice.put(path, json={"userIds": [bob.user["id"], carol.user["id"]]}).status_code == 403
+    assert [i["userId"] for i in _get(alice, r["id"])["invitations"]] == [bob.user["id"]]
+
+
+def test_link_guests_who_are_not_friends_are_kept_when_editing_invitees(alice, bob, carol):
+    r = create_raclette(alice)
+    carol.post("/api/raclettes/join", json={"token": r["joinToken"]})
+    befriend(alice, bob)
+
+    path = f"/api/raclettes/{r['id']}/invitees"
+    out = alice.put(path, json={"userIds": [carol.user["id"], bob.user["id"]]}).json()
+    assert {i["userId"] for i in out["invitations"]} == {bob.user["id"], carol.user["id"]}
+
+    # une fois retirée, elle ne peut revenir que par le lien
+    alice.put(path, json={"userIds": []})
+    assert alice.put(path, json={"userIds": [carol.user["id"]]}).status_code == 403
 
 
 # ------------------------------------------------------------------ modification et notifications

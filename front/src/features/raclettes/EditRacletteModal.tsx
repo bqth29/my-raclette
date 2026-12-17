@@ -55,6 +55,8 @@ export function EditRacletteModal({ raclette, guestOptions, onClose, onDone }: P
           value={guests}
           onChange={(_, value) => setGuests(value)}
           getOptionLabel={(u) => u.name}
+          isOptionEqualToValue={(a, b) => a.id === b.id}
+          noOptionsText="Aucun ami trouvé"
           renderTags={(value, getTagProps) =>
             value.map((user, index) => {
               const { key, ...tagProps } = getTagProps({ index });
@@ -67,7 +69,11 @@ export function EditRacletteModal({ raclette, guestOptions, onClose, onDone }: P
             <TextField
               {...params}
               label="Personnes invitées"
-              helperText="Les nouvelles personnes reçoivent une invitation. Retirer quelqu'un annule son invitation."
+              helperText={
+                isUpcoming(raclette.date)
+                  ? "Seuls vos amis peuvent être ajoutés ici, les autres passent par le lien ci-dessous. Retirer quelqu'un annule son invitation."
+                  : "Seuls vos amis peuvent être ajoutés. Retirer quelqu'un annule son invitation."
+              }
             />
           )}
         />

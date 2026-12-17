@@ -9,10 +9,10 @@ import { RaclettesTable } from '../features/raclettes/RaclettesTable';
 import { EditRacletteModal } from '../features/raclettes/EditRacletteModal';
 import { NextBanner } from '../features/raclettes/NextBanner';
 import type { NewRacletteInput, Raclette } from '../types';
-import { participantIds } from '../utils/raclette';
+import { invitationOf, participantIds } from '../utils/raclette';
 
 export default function HomePage() {
-  const { currentUser, users, raclettes, addRaclette } = useApp();
+  const { currentUser, users, friends, raclettes, addRaclette } = useApp();
   const [modalOpen, setModalOpen] = useState(false);
   const { notify, toastProps } = useToast();
 
@@ -65,14 +65,19 @@ export default function HomePage() {
 
       <RacletteFormModal
         open={modalOpen}
-        guestOptions={users.filter((u) => u.id !== currentUser.id)}
+        guestOptions={friends}
         onClose={() => setModalOpen(false)}
         onSubmit={handleCreate}
       />
       {editing && (
         <EditRacletteModal
           raclette={editing}
-          guestOptions={users.filter((u) => u.id !== editing.organizerId)}
+          // Les amis, plus les personnes déjà invitées (via le lien) : sans elles, enregistrer les retirerait.
+          guestOptions={users.filter(
+            (u) =>
+              u.id !== editing.organizerId &&
+              (friends.some((friend) => friend.id === u.id) || invitationOf(editing, u.id)),
+          )}
           onClose={() => setEditing(null)}
           onDone={(message) => {
             setEditing(null);

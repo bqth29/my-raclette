@@ -126,13 +126,13 @@ export function RacletteFormModal({ open, guestOptions, onClose, onSubmit }: Pro
           onChange={(_, value) => setGuests(value)}
           getOptionLabel={(u) => u.name}
           isOptionEqualToValue={(a, b) => a.id === b.id}
-          noOptionsText="Aucune personne trouvée"
+          noOptionsText="Aucun ami trouvé"
           renderInput={(params) => (
             <TextField
               {...params}
-              label="Personnes à inviter"
-              placeholder="Rechercher un nom"
-              helperText="Elles recevront une invitation qu'elles pourront accepter ou refuser."
+              label="Amis à inviter"
+              placeholder="Rechercher un ami"
+              helperText="Pour inviter d'autres personnes, partagez le lien d'invitation une fois la raclette créée."
             />
           )}
         />
