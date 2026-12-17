@@ -30,6 +30,10 @@ class Conflict(DomainError):
     status_code = 409
 
 
+class Unavailable(DomainError):
+    status_code = 503
+
+
 def register_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(DomainError)
     async def _domain_error(_: Request, exc: DomainError) -> JSONResponse:

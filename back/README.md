@@ -19,6 +19,18 @@ donc front et API partagent une origine et le cookie de session fonctionne sans 
 
 Tests : `pytest` · Lint : `ruff check .`
 
+## Connexion avec Google (facultatif)
+
+1. [Google Cloud Console](https://console.cloud.google.com/) → *Google Auth Platform* : configurer l'écran de
+   consentement, puis créer un client OAuth de type **Application Web**.
+2. *Origines JavaScript autorisées* : `http://localhost` et `http://localhost:5173` (plus l'URL de production).
+   Aucun URI de redirection n'est nécessaire.
+3. Renseigner `GOOGLE_CLIENT_ID=…` dans `back/.env`, lancer `alembic upgrade head`, redémarrer l'API.
+
+Le navigateur reçoit un jeton d'identité signé par Google ; l'API le vérifie puis ouvre la session habituelle.
+Un compte existant avec le même email n'est lié qu'après saisie de son mot de passe (les emails saisis à
+l'inscription ne sont pas vérifiés). Les comptes créés avec Google n'ont pas de mot de passe.
+
 ## Passer à une base serveur
 
 Seule la variable `DATABASE_URL` change (voir `.env.example`) — aucun code à modifier :
@@ -77,6 +89,7 @@ Chaque route qui écrit appelle `db.commit()` ; une erreur métier (`DomainError
 | Route | Rôle |
 | --- | --- |
 | `POST /auth/register` · `/auth/login` · `/auth/logout` · `GET /auth/me` | session |
+| `GET /auth/config` · `POST /auth/google` | connexion avec Google |
 | `GET /users` · `PATCH /users/me` | profils publics · mon profil (`null` = effacer) |
 | `GET /friends` · `POST /friends/requests` · `/requests/{fromId}/accept` · `/decline` | amis |
 | `GET /notifications` · `POST /notifications/{id}/read` · `/read-all` | notifications |

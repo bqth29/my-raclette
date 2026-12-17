@@ -112,9 +112,14 @@ class Credential(Base):
     email: Mapped[str] = mapped_column(
         String(254), unique=True
     )  # toujours en minuscules
-    password_hash: Mapped[str] = mapped_column(String(255))
+    password_hash: Mapped[str | None] = mapped_column(String(255))  # absent : compte créé avec Google
+    google_sub: Mapped[str | None] = mapped_column(String(255), unique=True)  # identifiant Google stable
 
     user: Mapped[User] = relationship(back_populates="credential")
+
+    __table_args__ = (
+        CheckConstraint("password_hash IS NOT NULL OR google_sub IS NOT NULL", name="has_sign_in_method"),
+    )
 
 
 class AuthSession(Base):
