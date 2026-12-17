@@ -63,7 +63,18 @@ def carol(make_client):
     return make_client("Carol")
 
 
+def befriend(client: TestClient, other: TestClient) -> None:
+    """Rend deux clients amis (sans effet s'ils le sont déjà)."""
+    response = client.post("/api/friends/requests", json={"toId": other.user["id"]})
+    assert response.status_code == 200, response.text
+    if any(r["status"] == "pending" for r in response.json() if r["toId"] == other.user["id"]):
+        response = other.post(f"/api/friends/requests/{client.user['id']}/accept")
+        assert response.status_code == 200, response.text
+
+
 def create_raclette(client: TestClient, invitees=(), date: str = FUTURE, **extra) -> dict:
+    for invitee in invitees:
+        befriend(client, invitee)
     body = {
         "date": date,
         "place": "Chez moi",

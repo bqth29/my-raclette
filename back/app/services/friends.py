@@ -22,6 +22,15 @@ def list_for_user(db: Session, user: User) -> list[FriendRequest]:
     )
 
 
+def friend_ids(db: Session, user_id: str) -> set[str]:
+    """Identifiants des amis : seules les demandes acceptées comptent, dans un sens comme dans l'autre."""
+    stmt = select(FriendRequest.from_id, FriendRequest.to_id).where(
+        FriendRequest.status == FriendRequestStatus.accepted,
+        or_(FriendRequest.from_id == user_id, FriendRequest.to_id == user_id),
+    )
+    return {to_id if from_id == user_id else from_id for from_id, to_id in db.execute(stmt)}
+
+
 def send(db: Session, actor: User, to_id: str) -> list[FriendRequest]:
     """Envoie une demande. Idempotent ; deux demandes croisées valent acceptation."""
     if actor.id == to_id:

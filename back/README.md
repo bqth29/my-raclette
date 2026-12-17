@@ -81,6 +81,8 @@ Chaque route qui écrit appelle `db.commit()` ; une erreur métier (`DomainError
   adresse, invités, suppression. Participants : consommation, provisions, notes, commentaires, photo, appareil.
   Une raclette n'est visible que de son organisateur et de ses invités (404 sinon) ; le jeton du lien de partage
   n'est renvoyé qu'à l'organisateur.
+- **Invitations** : seuls les amis de l'organisateur (demande acceptée) peuvent être invités directement (403 sinon).
+  Toute autre personne passe par le lien de partage, puis attend la validation de sa venue.
 - **À prévoir avant une mise en production** : limitation du nombre de tentatives de connexion, vérification de
   l'email, réinitialisation du mot de passe, taille maximale des requêtes au niveau du reverse proxy.
 
@@ -130,5 +132,5 @@ Toute écriture est couverte, y compris celles qu'on ajoutera plus tard, sans ap
 
 - Les photos sont stockées en base (data URL, 4 Mo maximum) : à déplacer vers un stockage d'objets si elles se multiplient.
 - Les commentaires ne peuvent qu'être ajoutés (pas de modification ni de suppression) : le front n'en propose pas.
-- `GET /users` renvoie tous les profils (nom, ville, régimes…), comme le front le suppose pour inviter des gens ;
+- `GET /users` renvoie tous les profils (nom, ville, régimes…), comme le front le suppose pour chercher des amis et afficher les participants ;
   à restreindre aux amis / relations si la confidentialité l'exige.

@@ -21,6 +21,7 @@ from app.models import (
     User,
 )
 from app.schemas import ConsumptionIO, NewRacletteIn, ProvisionsIO, RacletteUpdateIn
+from app.services.friends import friend_ids
 from app.services.notifications import notify_participants
 from app.services.participants import invitation_of, participant_ids
 from app.services.text import clean_text, normalize_label
@@ -101,6 +102,12 @@ def _valid_invitee_ids(db: Session, ids: list[str], organizer_id: str) -> list[s
     return [i for i in wanted if i in existing]
 
 
+def _require_friends(db: Session, organizer_id: str, invitee_ids: list[str]) -> None:
+    """Invitation directe réservée aux amis ; les autres passent par le lien de partage."""
+    if set(invitee_ids) - friend_ids(db, organizer_id):
+        raise Forbidden("Seuls vos amis peuvent être invités directement. Partagez le lien d'invitation aux autres.")
+
+
 def create(db: Session, organizer: User, data: NewRacletteIn) -> Raclette:
     place = clean_text(data.place)
     if not place:
@@ -108,6 +115,8 @@ def create(db: Session, organizer: User, data: NewRacletteIn) -> Raclette:
     unknown = [c for c in data.planned_cheese_ids if c not in DEFAULT_CHEESE_IDS]
     if unknown:
         raise Invalid("Variété de fromage inconnue.")
+    invitee_ids = _valid_invitee_ids(db, data.invitee_ids, organizer.id)
+    _require_friends(db, organizer.id, invitee_ids)
 
     now = utcnow()
     raclette = Raclette(
@@ -128,7 +137,7 @@ def create(db: Session, organizer: User, data: NewRacletteIn) -> Raclette:
     raclette.planned_cheeses = [PlannedCheese(cheese_id=cheese_id) for cheese_id in planned]
     raclette.invitations = [
         Invitation(user_id=user_id, status=InvitationStatus.pending, via_link=False, created_at=now)
-        for user_id in _valid_invitee_ids(db, data.invitee_ids, organizer.id)
+        for user_id in invitee_ids
     ]
     db.add(raclette)
     db.flush()
@@ -250,11 +259,13 @@ def _prune_non_participants(raclette: Raclette) -> None:
 
 def set_invitees(db: Session, actor: User, raclette_id: str, user_ids: list[str]) -> Raclette:
     """Remplace la liste des invités. Les personnes déjà invitées gardent leur réponse, les nouvelles
-    reçoivent une invitation en attente, les retirées perdent leur invitation."""
+    reçoivent une invitation en attente, les retirées perdent leur invitation.
+    Seuls les nouveaux invités doivent être des amis : une personne venue par le lien reste dans la liste."""
     raclette = get_for_user(db, actor, raclette_id)
     _require_organizer(raclette, actor, "Seul l'organisateur peut modifier les invités.")
     wanted = _valid_invitee_ids(db, user_ids, raclette.organizer_id)
     existing = {i.user_id: i for i in raclette.invitations}
+    _require_friends(db, raclette.organizer_id, [i for i in wanted if i not in existing])
     now = utcnow()
     raclette.invitations = [
         existing.get(user_id)
