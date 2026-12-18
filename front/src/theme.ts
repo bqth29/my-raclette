@@ -14,14 +14,26 @@ export const theme = createTheme({
   shape: { borderRadius: 10 },
   typography: {
     fontFamily: body,
-    h1: { fontFamily: display, fontWeight: 700, fontSize: 'clamp(2rem, 5vw, 3rem)', lineHeight: 1.1, letterSpacing: '-0.02em' },
-    h2: { fontFamily: display, fontWeight: 600, fontSize: '1.5rem', letterSpacing: '-0.01em' },
+    h1: { fontFamily: display, fontWeight: 700, fontSize: 'clamp(1.75rem, 5vw, 3rem)', lineHeight: 1.1, letterSpacing: '-0.02em', overflowWrap: 'break-word' },
+    h2: { fontFamily: display, fontWeight: 600, fontSize: 'clamp(1.25rem, 4vw, 1.5rem)', letterSpacing: '-0.01em' },
     h3: { fontFamily: display, fontWeight: 600, fontSize: '1.15rem' },
     button: { textTransform: 'none', fontWeight: 600 },
   },
   components: {
-    MuiButton: { defaultProps: { disableElevation: true }, styleOverrides: { root: { paddingInline: 18 } } },
+    MuiButton: {
+      defaultProps: { disableElevation: true },
+      styleOverrides: {
+        root: { paddingInline: 18 },
+        // Cibles tactiles plus confortables sur les écrans tactiles (les boutons « small » font 30 px de haut par défaut).
+        sizeSmall: { '@media (pointer: coarse)': { minHeight: 36 } },
+      },
+    },
     MuiPaper: { defaultProps: { elevation: 0 }, styleOverrides: { root: { border: '1px solid #D8DFD9' } } },
-    MuiTableCell: { styleOverrides: { head: { fontWeight: 600, color: '#4F5F59' } } },
+    MuiTableCell: {
+      styleOverrides: {
+        root: ({ theme }) => ({ [theme.breakpoints.down('sm')]: { padding: '10px 8px' } }),
+        head: { fontWeight: 600, color: '#4F5F59' },
+      },
+    },
   },
 });

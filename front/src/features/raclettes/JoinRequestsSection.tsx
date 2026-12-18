@@ -17,7 +17,7 @@ export function JoinRequestsSection({ notify }: { notify: Notify }) {
   if (pendingJoinRequests.length === 0) return null;
 
   return (
-    <Paper component="section" aria-labelledby="join-requests-title" sx={{ p: 3, mb: 4 }}>
+    <Paper component="section" aria-labelledby="join-requests-title" sx={{ p: { xs: 2, sm: 3 }, mb: { xs: 3, sm: 4 } }}>
       <Typography id="join-requests-title" variant="h2" component="h2" sx={{ mb: 1 }}>
         Demandes à valider ({pendingJoinRequests.length})
       </Typography>

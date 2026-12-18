@@ -37,7 +37,7 @@ export function Appliances({ raclette, participants }: { raclette: Raclette; par
           Les appareils
         </Typography>
         {participants.some((u) => u.id === currentUser.id) && (
-          <Box>
+          <Box sx={{ display: { xs: 'flex', sm: 'block' }, flexWrap: 'wrap', gap: 1 }}>
             {mine && <Button onClick={() => save(undefined)}>Retirer le mien</Button>}
             <Button variant="contained" onClick={() => setPans(String(mine ?? currentUser.appliance?.pans ?? ''))}>
               {mine ? 'Modifier mon appareil' : 'Ajouter un appareil'}

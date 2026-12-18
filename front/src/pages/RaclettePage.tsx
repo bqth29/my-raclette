@@ -132,7 +132,20 @@ export default function RaclettePage() {
       {myInvitation?.status === 'pending' && upcoming && (
         <Alert
           severity="info"
-          sx={{ mb: 3, alignItems: 'center' }}
+          sx={{
+            mb: 3,
+            alignItems: 'center',
+            // Sur mobile, les boutons passent sous le message au lieu de l'écraser
+            flexWrap: { xs: 'wrap', sm: 'nowrap' },
+            '& .MuiAlert-message': { minWidth: 0, flex: { xs: '1 1 0', sm: '1 1 auto' } },
+            '& .MuiAlert-action': {
+              width: { xs: '100%', sm: 'auto' },
+              ml: { xs: 0, sm: 'auto' },
+              mr: { xs: 0, sm: '-8px' },
+              pl: { xs: 0, sm: 2 },
+              pt: { xs: 1, sm: '4px' },
+            },
+          }}
           action={
             <Stack direction="row" spacing={1}>
               <Button variant="contained" size="small" disabled={invitationActions.busy} onClick={() => invitationActions.accept(raclette)}>
@@ -158,10 +171,10 @@ export default function RaclettePage() {
         </Alert>
       )}
 
-      <Box sx={{ display: 'grid', gap: 3, gridTemplateColumns: { xs: '1fr', md: '1.2fr 1fr' }, alignItems: 'start' }}>
+      <Box sx={{ display: 'grid', gap: 3, gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'minmax(0, 1.2fr) minmax(0, 1fr)' }, alignItems: 'start' }}>
         <Stack spacing={3}>
-          <Paper sx={{ p: 3 }}>
-            <Stack direction="row" justifyContent="space-between" alignItems="center">
+          <Paper sx={{ p: { xs: 2, sm: 3 } }}>
+            <Stack direction="row" justifyContent="space-between" alignItems="center" flexWrap="wrap" useFlexGap spacing={1}>
               <Typography variant="h2" component="h2">
                 Participants ({ids.length})
               </Typography>
@@ -222,12 +235,12 @@ export default function RaclettePage() {
         </Typography>
       )}
 
-      <Box component="section" sx={{ mt: 5 }}>
+      <Box component="section" sx={{ mt: { xs: 4, md: 5 } }}>
         <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 2, mb: 2 }}>
           <Typography variant="h2" component="h2">
             Qui amène quoi ?
           </Typography>
-          <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
+          <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, flexWrap: 'wrap', gap: 1, width: { xs: '100%', sm: 'auto' } }}>
             {isParticipant && (
               <Button variant="outlined" onClick={() => setSettlementOpen(true)}>
                 Remboursements
@@ -246,7 +259,7 @@ export default function RaclettePage() {
         <ProvisionsTable participants={participants} provisions={raclette.provisions} cheeses={cheeses} />
       </Box>
 
-      <Box component="section" sx={{ mt: 5 }}>
+      <Box component="section" sx={{ mt: { xs: 4, md: 5 } }}>
         <Box sx={{ mb: 3, gap: 2 }}>
           <CheesemongerCard
             key={raclette.id}

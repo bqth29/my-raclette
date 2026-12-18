@@ -36,7 +36,7 @@ export function ConsumptionTracker({ consumption, cheeses, disabled, onChange, o
     onChange({ ...consumption, cheeses: { ...consumption.cheeses, [id]: count } });
 
   return (
-    <Paper sx={{ p: 3 }}>
+    <Paper sx={{ p: { xs: 2, sm: 3 } }}>
       <Typography variant="h2" component="h2" gutterBottom>
         Ce que j'ai mangé
       </Typography>

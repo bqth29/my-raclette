@@ -39,7 +39,7 @@ export function FriendsSection({ notify }: { notify: Notify }) {
   const { busy, accept, decline } = useFriendActions(notify);
 
   return (
-    <Paper sx={{ p: 3, mt: 3 }}>
+    <Paper sx={{ p: { xs: 2, sm: 3 }, mt: 3 }}>
       <Stack spacing={3}>
         <Typography variant="h2" component="h2">
           Mes amis

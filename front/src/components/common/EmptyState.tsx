@@ -9,7 +9,7 @@ interface Props {
 
 export function EmptyState({ title, description, action }: Props) {
   return (
-    <Box sx={{ textAlign: 'center', py: 8, px: 2 }}>
+    <Box sx={{ textAlign: 'center', py: { xs: 5, sm: 8 }, px: 2 }}>
       <Typography variant="h2" component="h2" gutterBottom>
         {title}
       </Typography>

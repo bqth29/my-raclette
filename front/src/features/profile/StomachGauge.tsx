@@ -28,7 +28,7 @@ export function StomachGauge({ size }: { size?: StomachSize }) {
         ))}
       </Box>
       {info ? (
-        <Box>
+        <Box sx={{ minWidth: 0 }}>
           <Typography component="p" sx={{ fontFamily: 'Bricolage Grotesque, sans-serif', fontWeight: 700, fontSize: '1.6rem', lineHeight: 1 }}>
             {info.value}
             <Typography component="span" sx={{ ml: 1, fontFamily: 'inherit', fontWeight: 600, fontSize: '1rem' }}>

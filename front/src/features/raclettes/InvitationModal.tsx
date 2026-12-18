@@ -17,7 +17,14 @@ interface Props {
 /** Invitation reçue en ouvrant un lien de partage : à accepter ou refuser. */
 export function InvitationModal({ open, raclette, organizerName, needsApproval, busy, onAccept, onDecline, onClose }: Props) {
   return (
-    <Dialog open={open} onClose={onClose} fullWidth maxWidth="xs" aria-labelledby="invitation-modal-title">
+    <Dialog
+      open={open}
+      onClose={onClose}
+      fullWidth
+      maxWidth="xs"
+      aria-labelledby="invitation-modal-title"
+      slotProps={{ paper: { sx: { m: { xs: 2, sm: 4 }, width: { xs: 'calc(100% - 32px)', sm: 'calc(100% - 64px)' } } } }}
+    >
       <DialogTitle id="invitation-modal-title" sx={{ fontFamily: 'inherit' }}>
         {organizerName ? `${organizerName} vous invite à une raclette` : 'Vous êtes invité(e) à une raclette'}
       </DialogTitle>
@@ -33,7 +40,7 @@ export function InvitationModal({ open, raclette, organizerName, needsApproval, 
           </DialogContentText>
         )}
       </DialogContent>
-      <DialogActions sx={{ px: 3, pb: 2 }}>
+      <DialogActions sx={{ px: { xs: 2, sm: 3 }, pb: 2, flexWrap: 'wrap', rowGap: 1 }}>
         <Button color="inherit" onClick={onClose} disabled={busy} sx={{ mr: 'auto' }}>
           Plus tard
         </Button>

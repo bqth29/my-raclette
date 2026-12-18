@@ -9,8 +9,18 @@ export default function WelcomePage() {
   const comesFromInvitation = !!from?.startsWith(`${JOIN_PATH}/`);
 
   return (
-    <Box component="main" sx={{ minHeight: '100vh', display: 'grid', placeItems: 'center', p: 3 }}>
-      <Stack spacing={4} alignItems="center" sx={{ width: '100%' }}>
+    <Box
+      component="main"
+      sx={{
+        minHeight: '100vh',
+        '@supports (height: 100dvh)': { minHeight: '100dvh' }, // tient compte de la barre d'adresse mobile
+        display: 'grid',
+        placeItems: 'center',
+        p: { xs: 2, sm: 3 },
+        py: { xs: 4, sm: 3 },
+      }}
+    >
+      <Stack spacing={{ xs: 3, sm: 4 }} alignItems="center" sx={{ width: '100%' }}>
         <Stack spacing={1.5} alignItems="center" textAlign="center">
           <Logo size={112} />
           <Typography variant="h1" sx={{ color: 'primary.main' }}>

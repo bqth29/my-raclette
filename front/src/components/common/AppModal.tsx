@@ -1,4 +1,5 @@
-import { Button, Dialog, DialogActions, DialogContent, DialogTitle } from '@mui/material';
+import { Button, Dialog, DialogActions, DialogContent, DialogTitle, useMediaQuery } from '@mui/material';
+import { useTheme } from '@mui/material/styles';
 import type { FormEvent, ReactNode } from 'react';
 
 interface Props {
@@ -15,9 +16,12 @@ interface Props {
 const FORM_ID = 'app-modal-form';
 
 export function AppModal({ open, title, submitLabel, loading, onClose, onSubmit, children }: Props) {
+  // Sur mobile, la modale occupe tout l'écran : plus de place pour les formulaires, et le clavier gêne moins.
+  const fullScreen = useMediaQuery(useTheme().breakpoints.down('sm'));
+
   return (
-    <Dialog open={open} onClose={onClose} fullWidth maxWidth="sm" aria-labelledby="app-modal-title">
-      <DialogTitle id="app-modal-title" sx={{ fontFamily: 'inherit' }}>
+    <Dialog open={open} onClose={onClose} fullWidth maxWidth="sm" fullScreen={fullScreen} aria-labelledby="app-modal-title">
+      <DialogTitle id="app-modal-title" sx={{ fontFamily: 'inherit', pr: { xs: 2, sm: 3 } }}>
         {title}
       </DialogTitle>
       <DialogContent>
@@ -29,7 +33,7 @@ export function AppModal({ open, title, submitLabel, loading, onClose, onSubmit,
           children
         )}
       </DialogContent>
-      <DialogActions sx={{ px: 3, pb: 2 }}>
+      <DialogActions sx={{ px: { xs: 2, sm: 3 }, pb: 'max(16px, env(safe-area-inset-bottom))', pt: 1 }}>
         <Button onClick={onClose} color="inherit">
           {onSubmit ? 'Annuler' : 'Fermer'}
         </Button>

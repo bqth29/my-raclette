@@ -28,12 +28,12 @@ export function CheesemongerCard({ value, editable, onSave }: Props) {
   };
 
   return (
-    <Paper sx={{ p: 3 }}>
+    <Paper sx={{ p: { xs: 2, sm: 3 } }}>
       <Typography variant="h2" component="h2" gutterBottom>
         Fromager
       </Typography>
       {editable ? (
-        <Box component="form" onSubmit={handleSubmit} noValidate sx={{ display: 'flex', gap: 1, alignItems: 'flex-start' }}>
+        <Box component="form" onSubmit={handleSubmit} noValidate sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, gap: 1, alignItems: { xs: 'stretch', sm: 'flex-start' } }}>
           <TextField
             size="small"
             fullWidth

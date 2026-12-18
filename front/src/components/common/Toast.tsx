@@ -16,8 +16,14 @@ export function Toast({ message, severity = 'success', onClose }: Props) {
   if (message) shown.current = severity;
 
   return (
-    <Snackbar open={!!message} autoHideDuration={3500} onClose={onClose} anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}>
-      <Alert severity={shown.current} variant="filled" onClose={onClose}>
+    <Snackbar
+      open={!!message}
+      autoHideDuration={3500}
+      onClose={onClose}
+      anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+      sx={{ bottom: { xs: 'calc(88px + env(safe-area-inset-bottom))', sm: 24 } }}
+    >
+      <Alert severity={shown.current} variant="filled" onClose={onClose} sx={{ width: { xs: '100%', sm: 'auto' } }}>
         {message}
       </Alert>
     </Snackbar>

@@ -68,9 +68,9 @@ export function Souvenirs({ raclette }: { raclette: Raclette }) {
   };
 
   return (
-    <Stack spacing={3} sx={{ mt: 5 }}>
+    <Stack spacing={3} sx={{ mt: { xs: 4, md: 5 } }}>
       {!upcoming && (
-        <Paper sx={{ p: 3 }}>
+        <Paper sx={{ p: { xs: 2, sm: 3 } }}>
           <Typography variant="h2" component="h2" gutterBottom>
             Pour éliminer
           </Typography>
@@ -83,7 +83,7 @@ export function Souvenirs({ raclette }: { raclette: Raclette }) {
       )}
 
       {!upcoming && (
-        <Paper sx={{ p: 3 }}>
+        <Paper sx={{ p: { xs: 2, sm: 3 } }}>
           <Typography variant="h2" component="h2" gutterBottom>
             Les notes
           </Typography>
@@ -92,7 +92,7 @@ export function Souvenirs({ raclette }: { raclette: Raclette }) {
             const average = values.reduce((a, b) => a + b, 0) / values.length;
             return (
               <Box key={key} sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 2, mb: 1 }}>
-                <Typography sx={{ width: 90 }}>{label}</Typography>
+                <Typography sx={{ width: { sm: 90 } }}>{label}</Typography>
                 {isParticipant && (
                   <Rating name={key} value={ratings[currentUser.id]?.[key] ?? null} onChange={(_, v) => rate(key, v)} />
                 )}
@@ -105,12 +105,12 @@ export function Souvenirs({ raclette }: { raclette: Raclette }) {
         </Paper>
       )}
 
-      <Paper sx={{ p: 3 }}>
+      <Paper sx={{ p: { xs: 2, sm: 3 } }}>
         <Typography variant="h2" component="h2" gutterBottom>
           Souvenirs
         </Typography>
         {raclette.photo && (
-          <Box component="img" src={raclette.photo} alt="Photo de groupe" sx={{ display: 'block', maxWidth: '100%', maxHeight: 420, borderRadius: 1, mb: 2 }} />
+          <Box component="img" src={raclette.photo} alt="Photo de groupe" sx={{ display: 'block', maxWidth: '100%', height: 'auto', maxHeight: 420, objectFit: 'contain', borderRadius: 1, mb: 2 }} />
         )}
         {isParticipant && (
           <Button component="label" variant="outlined">

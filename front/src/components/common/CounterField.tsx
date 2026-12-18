@@ -11,12 +11,17 @@ interface Props {
 
 /** Ligne "libellé + compteur −/+" réutilisable (valeur minimale : 0). */
 export function CounterField({ label, value, disabled, onChange }: Props) {
-  const buttonSx = { border: 1, borderColor: 'divider' };
+  const buttonSx = {
+    border: 1,
+    borderColor: 'divider',
+    // Cible tactile de 44 px sur les écrans tactiles
+    '@media (pointer: coarse)': { width: 44, height: 44 },
+  };
 
   return (
-    <Stack direction="row" alignItems="center" justifyContent="space-between" role="group" aria-label={label}>
-      <Typography>{label}</Typography>
-      <Stack direction="row" alignItems="center" spacing={1.5}>
+    <Stack direction="row" alignItems="center" justifyContent="space-between" spacing={2} role="group" aria-label={label}>
+      <Typography sx={{ minWidth: 0, overflowWrap: 'anywhere' }}>{label}</Typography>
+      <Stack direction="row" alignItems="center" spacing={1.5} sx={{ flexShrink: 0 }}>
         <IconButton
           size="small"
           color="primary"

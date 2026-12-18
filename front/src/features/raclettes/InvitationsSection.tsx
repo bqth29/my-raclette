@@ -17,7 +17,7 @@ export function InvitationsSection({ notify }: { notify: Notify }) {
   if (pendingInvitations.length === 0) return null;
 
   return (
-    <Paper component="section" aria-labelledby="invitations-title" sx={{ p: 3, mb: 4 }}>
+    <Paper component="section" aria-labelledby="invitations-title" sx={{ p: { xs: 2, sm: 3 }, mb: { xs: 3, sm: 4 } }}>
       <Typography id="invitations-title" variant="h2" component="h2" sx={{ mb: 1 }}>
         Invitations ({pendingInvitations.length})
       </Typography>

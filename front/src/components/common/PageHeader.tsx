@@ -13,14 +13,16 @@ export function PageHeader({ title, subtitle, action }: Props) {
     <Box
       sx={{
         display: 'flex',
-        flexWrap: 'wrap',
-        alignItems: 'flex-start',
+        flexDirection: { xs: 'column', sm: 'row' },
+        flexWrap: { sm: 'wrap' },
+        // Sur mobile, l'action passe sous le titre et prend toute la largeur
+        alignItems: { xs: 'stretch', sm: 'flex-start' },
         justifyContent: 'space-between',
         gap: 2,
-        mb: 4,
+        mb: { xs: 3, md: 4 },
       }}
     >
-      <Box>
+      <Box sx={{ minWidth: 0 }}>
         <Typography variant="h1" component="h1">
           {title}
         </Typography>

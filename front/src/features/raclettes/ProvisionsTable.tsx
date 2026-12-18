@@ -1,4 +1,6 @@
-import { Box, Paper, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
+import type { ReactNode } from 'react';
+import { Box, Paper, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography, useMediaQuery } from '@mui/material';
+import { useTheme } from '@mui/material/styles';
 import { EmptyState, UserAvatar } from '../../components/common';
 import type { CheeseType } from '../../constants/cheeses';
 import type { Provisions, User } from '../../types';
@@ -38,6 +40,32 @@ function ProvisionCells({ provisions, cheeses }: { provisions?: Provisions; chee
   );
 }
 
+/** Version mobile d'une ligne du tableau : un intitulé et sa valeur par ligne, sans défilement horizontal. */
+function ProvisionFields({ provisions, cheeses }: { provisions?: Provisions; cheeses: CheeseType[] }) {
+  const fields: { label: string; value: ReactNode }[] = [
+    { label: 'Fromages', value: <CheeseLines byCheese={provisions?.cheeses ?? {}} cheeses={cheeses} /> },
+    { label: 'Pommes de terre', value: amount(provisions?.potatoesGrams ?? 0, grams) },
+    { label: 'Charcuterie', value: amount(provisions?.charcuterieGrams ?? 0, grams) },
+    { label: 'Légumes', value: amount(provisions?.vegetablesGrams ?? 0, grams) },
+    { label: 'Vin', value: amount(provisions?.wineBottles ?? 0, (n) => pluralize(n, 'bouteille')) },
+    { label: 'Coût', value: amount(provisions?.costCents ?? 0, formatEuros) },
+  ];
+  return (
+    <Box component="dl" sx={{ m: 0, mt: 1.5, display: 'grid', gridTemplateColumns: 'auto 1fr', columnGap: 2, rowGap: 0.75 }}>
+      {fields.map(({ label, value }) => (
+        <Box key={label} sx={{ display: 'contents' }}>
+          <Typography component="dt" variant="body2" color="text.secondary">
+            {label}
+          </Typography>
+          <Typography component="dd" variant="body2" sx={{ m: 0, textAlign: 'right' }}>
+            {value}
+          </Typography>
+        </Box>
+      ))}
+    </Box>
+  );
+}
+
 interface Props {
   participants: User[];
   /** Provisions par id d'utilisateur */
@@ -47,6 +75,8 @@ interface Props {
 }
 
 export function ProvisionsTable({ participants, provisions, cheeses }: Props) {
+  const compact = useMediaQuery(useTheme().breakpoints.down('sm'));
+
   if (participants.every((u) => !hasProvisions(provisions[u.id]) && !u.diets?.length)) {
     return (
       <Paper>
@@ -59,6 +89,38 @@ export function ProvisionsTable({ participants, provisions, cheeses }: Props) {
   }
 
   const total = sumProvisions(participants.map((u) => provisions[u.id]).filter((p): p is Provisions => !!p));
+
+  // Le tableau fait 800 px de large : sur téléphone (< 600 px), on passe à une carte par participant.
+  if (compact) {
+    return (
+      <Stack component="ul" spacing={2} sx={{ listStyle: 'none', p: 0, m: 0 }} aria-label="Qui amène quoi ?">
+        {participants.map((user) => (
+          <Paper component="li" key={user.id} sx={{ p: 2 }}>
+            <Stack direction="row" spacing={1.5} alignItems="center">
+              <UserAvatar name={user.name} size={28} />
+              <Box sx={{ minWidth: 0 }}>
+                <Typography component="h3" sx={{ fontWeight: 600, overflowWrap: 'anywhere' }}>
+                  {user.name}
+                </Typography>
+                {!!user.diets?.length && (
+                  <Typography variant="body2" color="error">
+                    ⚠️ {user.diets.join(', ')}
+                  </Typography>
+                )}
+              </Box>
+            </Stack>
+            <ProvisionFields provisions={provisions[user.id]} cheeses={cheeses} />
+          </Paper>
+        ))}
+        <Paper component="li" sx={{ p: 2, bgcolor: 'action.hover', '& dd, & dt': { fontWeight: 600 } }}>
+          <Typography component="h3" sx={{ fontWeight: 600 }}>
+            Total
+          </Typography>
+          <ProvisionFields provisions={total} cheeses={cheeses} />
+        </Paper>
+      </Stack>
+    );
+  }
 
   return (
     <TableContainer component={Paper}>

@@ -53,7 +53,7 @@ export function NotificationsMenu() {
             Aucune notification pour le moment. Vous serez prévenu(e) quand les informations sur la raclette changent.
           </Typography>
         ) : (
-          <List sx={{ maxHeight: 420, overflowY: 'auto' }}>
+          <List sx={{ maxHeight: 'min(420px, 60vh)', overflowY: 'auto' }}>
             {notifications.map((n) => {
               const actor = getUser(n.actorId);
               const raclette = getRaclette(n.racletteId);

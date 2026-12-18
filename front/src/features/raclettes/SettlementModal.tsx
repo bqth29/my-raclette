@@ -27,7 +27,7 @@ export function SettlementModal({ open, participants, provisions, onClose }: Pro
         Les dépenses sont réparties à parts égales entre les {participants.length} participants.
       </Typography>
 
-      <Stack direction="row" spacing={5} sx={{ mb: 3 }}>
+      <Stack direction="row" flexWrap="wrap" useFlexGap spacing={{ xs: 3, sm: 5 }} sx={{ mb: 3 }}>
         <Box>
           <Typography variant="h2" component="p">
             {formatEuros(totalCents)}
@@ -52,9 +52,11 @@ export function SettlementModal({ open, participants, provisions, onClose }: Pro
               key={`${t.fromId}-${t.toId}`}
               divider
               disableGutters
-              secondaryAction={<Typography sx={{ fontWeight: 600 }}>{formatEuros(t.amountCents)}</Typography>}
+              // Pas de `secondaryAction` : il recouvrait le texte quand les noms sont longs
+              sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 2 }}
             >
-              <ListItemText primary={`${names[t.fromId]} rembourse ${names[t.toId]}`} />
+              <ListItemText primary={`${names[t.fromId]} rembourse ${names[t.toId]}`} sx={{ minWidth: 0, overflowWrap: 'anywhere' }} />
+              <Typography sx={{ fontWeight: 600, flexShrink: 0, whiteSpace: 'nowrap' }}>{formatEuros(t.amountCents)}</Typography>
             </ListItem>
           ))}
         </List>
